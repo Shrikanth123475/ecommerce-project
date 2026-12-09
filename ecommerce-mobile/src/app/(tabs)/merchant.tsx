@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { NotificationBell } from "@/components/NotificationBell";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { Brand } from "@/constants/theme";
@@ -206,10 +207,13 @@ export default function MerchantScreen() {
               Hey, {firstName}
             </Text>
           </Pressable>
-          <Pressable style={[styles.addPill, styles.pointer]} onPress={add} accessibilityLabel="Add product">
-            <Ionicons name="add" size={20} color={Brand.onAccent} />
-            {isDesktop ? <Text style={styles.addPillText}>Add product</Text> : null}
-          </Pressable>
+          <View style={styles.headerButtons}>
+            <NotificationBell />
+            <Pressable style={[styles.addPill, styles.pointer]} onPress={add} accessibilityLabel="Add product">
+              <Ionicons name="add" size={20} color={Brand.onAccent} />
+              {isDesktop ? <Text style={styles.addPillText}>Add product</Text> : null}
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.searchRow, { paddingHorizontal: hPad }]}>
@@ -327,6 +331,7 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.accent, alignItems: "center", justifyContent: "center" },
   avatarText: { fontWeight: "800", color: Brand.onAccent },
   greetingText: { fontSize: 15, fontWeight: "700", color: "#18181B", flexShrink: 1 },
+  headerButtons: { flexDirection: "row", alignItems: "center", gap: 8 },
   addPill: { height: 46, minWidth: 46, borderRadius: 23, backgroundColor: Brand.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12 },
   addPillText: { fontSize: 14, fontWeight: "800", color: Brand.onAccent, paddingRight: 6 },
 

@@ -100,6 +100,24 @@ export default function OrderDetails() {
         {order.orderDate ? <Text style={styles.muted}>Placed on {formatDate(order.orderDate)}</Text> : null}
       </View>
 
+      {order.shipments && order.shipments.length > 1 ? (
+        <View style={styles.card}>
+          <Text style={styles.heading}>Shipments</Text>
+          <Text style={styles.muted}>Your items come from {order.shipments.length} sellers, who ship separately.</Text>
+          {order.shipments.map((shipment, index) => (
+            <View key={`${shipment.sellerName}-${index}`} style={styles.shipmentRow}>
+              <View style={styles.itemInfo}>
+                <Text style={styles.itemName}>{shipment.sellerName}</Text>
+                <Text style={styles.muted}>
+                  {shipment.itemCount} {shipment.itemCount === 1 ? "item" : "items"}
+                </Text>
+              </View>
+              {shipment.status ? <StatusBadge status={shipment.status} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <View style={styles.card}>
         <Text style={styles.heading}>Items</Text>
         {order.items.map((item) => (
@@ -172,6 +190,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", gap: 12 },
   itemInfo: { flex: 1, gap: 4 },
   itemName: { fontSize: 14, color: "#212121" },
+  shipmentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingTop: 12 },
   itemTotal: { fontSize: 15, fontWeight: "700", color: "#212121" },
   total: { fontSize: 16, fontWeight: "700", color: "#212121" },
   cancel: { marginTop: 4 },

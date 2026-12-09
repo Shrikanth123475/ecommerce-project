@@ -13,7 +13,11 @@ import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.OrderRepository;
 import com.ecommerce.ecommerce.Repository.ShipmentRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
+import com.ecommerce.ecommerce.Service.AuditService;
+import com.ecommerce.ecommerce.Service.NotificationService;
 import com.ecommerce.ecommerce.Service.OrderService;
+import com.ecommerce.ecommerce.DTO.ShipmentSummaryDTO;
+import com.ecommerce.ecommerce.util.Listings;
 import com.ecommerce.ecommerce.util.ImageUrls;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,6 +42,8 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final ShipmentRepository shipmentRepository;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
     private final EntityManager entityManager;
 
     // One transaction: if any item fails, nothing (stock, order, cart) is changed.
@@ -76,6 +82,14 @@ public class OrderServiceImpl implements OrderService {
 
         for (CartItem cartItem : cart.getCartItems()) {
             Product product = cartItem.getProduct();
+
+            // Removed by the seller, or the seller is no longer approved: it can't be bought any more.
+            if (!Listings.isVisible(product)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        product.getName() + " is no longer available. Please remove it from your cart."
+                );
+            }
 
             if (cartItem.getQuantity() > product.getQuantity()) {
                 throw new ResponseStatusException(
@@ -133,6 +147,23 @@ public class OrderServiceImpl implements OrderService {
         cartItemRepository.deleteAll(cart.getCartItems());
         cart.getCartItems().clear();
         cartRepository.save(cart);
+
+        int totalItems = orderItems.stream().mapToInt(OrderItem::getQuantity).sum();
+        auditService.log(email, "ORDER_PLACED", "ORDER", savedOrder.getId(),
+                "Order #" + savedOrder.getId() + " · " + totalItems + " item(s) · " + totalAmount.stripTrailingZeros().toPlainString());
+
+        // Tell each seller about their part of the order.
+        for (Shipment shipment : savedOrder.getShipments()) {
+            int count = shipment.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
+            BigDecimal worth = shipment.getItems().stream()
+                    .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            notificationService.notify(shipment.getSeller(), "NEW_ORDER",
+                    "New order #" + savedOrder.getId(),
+                    count + " item(s) worth ₹" + worth.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+                            + " from " + user.getName(),
+                    savedOrder.getId());
+        }
 
         return toResponse(savedOrder, email);
     }
@@ -211,10 +242,16 @@ public class OrderServiceImpl implements OrderService {
                 if (!"CANCELLED".equals(shipment.getStatus())) {
                     restock(shipment.getItems());
                     shipment.setStatus("CANCELLED");
+                    notificationService.notify(shipment.getSeller(), "ORDER_CANCELLED",
+                            "Order #" + order.getId() + " cancelled",
+                            order.getUser().getName() + " cancelled the order. The items are back in stock.",
+                            order.getId());
                 }
             }
             refreshOrderStatus(order);
         }
+        auditService.log(email, "ORDER_CANCELLED", "ORDER", order.getId(),
+                "Order #" + order.getId() + " cancelled by the customer");
         Order savedOrder = orderRepository.save(order);
 
         return toResponse(savedOrder, savedOrder.getUser().getEmail());
@@ -269,7 +306,37 @@ public class OrderServiceImpl implements OrderService {
         refreshOrderStatus(order);
         orderRepository.save(order);
 
+        auditService.log(merchantEmail, "ORDER_STATUS_CHANGED", "ORDER", orderId,
+                "Order #" + orderId + ": " + current + " → " + shipment.getStatus());
+
+        // Tell the customer what happened to their items.
+        String store = sellerLabel(shipment.getSeller());
+        String title;
+        String message;
+        switch (shipment.getStatus()) {
+            case "SHIPPED" -> {
+                title = "Order #" + orderId + " shipped";
+                message = store + " has shipped your items.";
+            }
+            case "DELIVERED" -> {
+                title = "Order #" + orderId + " delivered";
+                message = store + " marked your items as delivered.";
+            }
+            default -> {
+                title = "Order #" + orderId + " cancelled by seller";
+                message = store + " cancelled their part of your order. The items were not charged.";
+            }
+        }
+        notificationService.notify(order.getUser(), "ORDER_UPDATE", title, message, orderId);
+
         return toMerchantResponse(shipment);
+    }
+
+    private String sellerLabel(User seller) {
+        if (seller == null) {
+            return "The seller";
+        }
+        return seller.getStoreName() != null && !seller.getStoreName().isBlank() ? seller.getStoreName() : seller.getName();
     }
 
     private void requireStatus(String current, String expected, String message) {
@@ -369,6 +436,13 @@ public class OrderServiceImpl implements OrderService {
         long orderNumber = orderRepository
                 .countByUserAndIdLessThanEqual(order.getUser(), order.getId());
 
+        List<ShipmentSummaryDTO> shipments = order.getShipments() == null ? List.of() : order.getShipments().stream()
+                .map(s -> new ShipmentSummaryDTO(
+                        sellerLabel(s.getSeller()),
+                        s.getStatus(),
+                        s.getItems().stream().mapToInt(OrderItem::getQuantity).sum()))
+                .toList();
+
         return new OrderResponseDTO(
                 order.getId(),
                 orderNumber,
@@ -376,7 +450,8 @@ public class OrderServiceImpl implements OrderService {
                 order.getTotalAmount(),
                 order.getStatus(),
                 items,
-                order.getOrderDate()
+                order.getOrderDate(),
+                shipments
         );
     }
 }

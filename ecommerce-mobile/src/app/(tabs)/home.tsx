@@ -19,6 +19,7 @@ import { PromoBanner, type BannerTarget } from "@/components/PromoBanner";
 import { Brand } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { CartBadge } from "@/components/CartBadge";
+import { NotificationBell } from "@/components/NotificationBell";
 import { ScrollRow } from "@/components/ScrollRow";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getErrorMessage } from "@/services/api";
@@ -195,10 +196,13 @@ export default function Home() {
               Hey, {firstName}
             </Text>
           </Pressable>
-          <Pressable style={styles.roundButton} onPress={() => router.navigate("/cart")} accessibilityLabel="Cart">
-            <Ionicons name="bag-handle-outline" size={22} color="#18181B" />
-            <CartBadge />
-          </Pressable>
+          <View style={styles.headerButtons}>
+            <NotificationBell />
+            <Pressable style={styles.roundButton} onPress={() => router.navigate("/cart")} accessibilityLabel="Cart">
+              <Ionicons name="bag-handle-outline" size={22} color="#18181B" />
+              <CartBadge />
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.searchRow, { paddingHorizontal: hPad }]}>
@@ -287,6 +291,7 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.accent, alignItems: "center", justifyContent: "center" },
   avatarText: { fontWeight: "800", color: Brand.onAccent },
   greetingText: { fontSize: 15, fontWeight: "700", color: "#18181B", flexShrink: 1 },
+  headerButtons: { flexDirection: "row", alignItems: "center", gap: 8 },
   roundButton: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: Brand.border, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: H_PADDING, marginTop: 14 },
   searchBox: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: Brand.surface, borderRadius: 26, paddingHorizontal: 16, height: 50 },

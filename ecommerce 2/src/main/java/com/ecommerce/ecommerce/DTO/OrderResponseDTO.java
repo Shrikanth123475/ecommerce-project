@@ -21,4 +21,6 @@ public class OrderResponseDTO {
     private String status;
     private List<OrderItemResponseDTO> items;
     private LocalDateTime orderDate;
+    // One entry per seller involved, so the customer can see who has shipped what.
+    private List<ShipmentSummaryDTO> shipments;
 }

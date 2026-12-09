@@ -8,6 +8,7 @@ import com.ecommerce.ecommerce.Entity.Cart;
 import com.ecommerce.ecommerce.Entity.User;
 import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
+import com.ecommerce.ecommerce.Service.AuditService;
 import com.ecommerce.ecommerce.Service.JwtService;
 import com.ecommerce.ecommerce.Service.UserService;
 import com.ecommerce.ecommerce.util.SellerStatus;
@@ -22,17 +23,20 @@ private final UserRepository userRepository;
 private final CartRepository cartRepository;
 private final JwtService jwtService;
 private final PasswordEncoder passwordEncoder;
+private final AuditService auditService;
 
 public UserServiceImpl (
         UserRepository userRepository,
         CartRepository cartRepository,
         JwtService jwtService,
-        PasswordEncoder passwordEncoder
+        PasswordEncoder passwordEncoder,
+        AuditService auditService
 ){
     this.userRepository=userRepository;
     this.cartRepository=cartRepository;
     this.jwtService=jwtService;
     this.passwordEncoder=passwordEncoder;
+    this.auditService=auditService;
 
 }
 
@@ -56,7 +60,10 @@ public UserServiceImpl (
     User seller = createUser(userDTO, "MERCHANT", SellerStatus.PENDING, userDTO.getStoreName().trim());
     seller.setPhone(userDTO.getPhone());
     seller.setCity(userDTO.getCity());
-    return toResponse(userRepository.save(seller));
+    seller = userRepository.save(seller);
+    auditService.log(seller.getEmail(), "SELLER_APPLIED", "SELLER", seller.getId(),
+            seller.getStoreName() + " (" + seller.getEmail() + ")");
+    return toResponse(seller);
 }
 
 // Shared by customer and seller sign-up: checks, password hashing, the account and its cart.

@@ -14,7 +14,7 @@ export default function TabsLayout() {
   if (isAdmin && [...CUSTOMER_ONLY, ...MERCHANT_ONLY].includes(pathname)) {
     return <Redirect href="/admin" />;
   }
-  if (isMerchant && [...CUSTOMER_ONLY, "/admin"].includes(pathname)) {
+  if (isMerchant && [...CUSTOMER_ONLY, "/admin", "/admin-activity"].includes(pathname)) {
     return <Redirect href="/merchant" />;
   }
   return <AppTabs />;

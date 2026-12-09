@@ -19,6 +19,8 @@ export type Order = {
   status: string;
   items: OrderItem[];
   orderDate: string | null;
+  /** One entry per seller involved, so the customer can see who has shipped what. */
+  shipments?: { sellerName: string; status: string | null; itemCount: number }[];
 };
 
 export async function placeOrder() {

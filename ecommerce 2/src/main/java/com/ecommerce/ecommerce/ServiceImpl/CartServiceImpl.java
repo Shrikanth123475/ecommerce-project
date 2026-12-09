@@ -99,6 +99,9 @@ public class CartServiceImpl implements CartService {
         Product product =productRepository.findById(productId)
                 .orElseThrow(()->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "product not found"));
+        if (!com.ecommerce.ecommerce.util.Listings.isVisible(product)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This product is no longer available");
+        }
 
         // Clothing needs a valid size; other products never have one.
         String chosenSize = size == null || size.isBlank() ? null : size.trim();

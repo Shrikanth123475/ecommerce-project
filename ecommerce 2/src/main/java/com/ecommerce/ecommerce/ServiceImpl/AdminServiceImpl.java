@@ -1,9 +1,11 @@
 package com.ecommerce.ecommerce.ServiceImpl;
 
+import com.ecommerce.ecommerce.DTO.AuditLogDTO;
 import com.ecommerce.ecommerce.DTO.SellerDTO;
 import com.ecommerce.ecommerce.Entity.User;
 import com.ecommerce.ecommerce.Repository.UserRepository;
 import com.ecommerce.ecommerce.Service.AdminService;
+import com.ecommerce.ecommerce.Service.AuditService;
 import com.ecommerce.ecommerce.util.SellerStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +19,7 @@ import java.util.List;
 public class AdminServiceImpl implements AdminService {
 
     private final UserRepository userRepository;
+    private final AuditService auditService;
 
     @Override
     public List<SellerDTO> getSellers() {
@@ -27,7 +30,7 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public SellerDTO setSellerStatus(Long sellerId, String status) {
+    public SellerDTO setSellerStatus(Long sellerId, String status, String adminEmail) {
         // Only seller accounts can be changed here, so an admin can't touch customers or other admins.
         User seller = userRepository.findById(sellerId)
                 .filter(u -> "MERCHANT".equals(u.getRole()))
@@ -40,7 +43,16 @@ public class AdminServiceImpl implements AdminService {
         }
 
         seller.setSellerStatus(next);
-        return toDto(userRepository.save(seller));
+        SellerDTO result = toDto(userRepository.save(seller));
+
+        auditService.log(adminEmail, "SELLER_" + next, "SELLER", seller.getId(),
+                (seller.getStoreName() != null ? seller.getStoreName() : seller.getName()) + " (" + seller.getEmail() + ")");
+        return result;
+    }
+
+    @Override
+    public List<AuditLogDTO> getAuditLog(String type, int limit) {
+        return auditService.latest(type, limit);
     }
 
     private SellerDTO toDto(User user) {

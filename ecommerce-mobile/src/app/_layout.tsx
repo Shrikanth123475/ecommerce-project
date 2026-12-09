@@ -6,6 +6,7 @@ import { Brand } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { DialogProvider } from "@/context/DialogContext";
+import { NotificationProvider } from "@/context/NotificationContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 
@@ -38,6 +39,10 @@ function RootNavigator() {
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
         />
         <Stack.Screen
+          name="notifications"
+          options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary, title: "Notifications" }}
+        />
+        <Stack.Screen
           name="merchant-product"
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
         />
@@ -58,11 +63,13 @@ export default function RootLayout() {
     <ToastProvider>
       <DialogProvider>
         <AuthProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <RootNavigator />
-            </WishlistProvider>
-          </CartProvider>
+          <NotificationProvider>
+            <CartProvider>
+              <WishlistProvider>
+                <RootNavigator />
+              </WishlistProvider>
+            </CartProvider>
+          </NotificationProvider>
         </AuthProvider>
       </DialogProvider>
     </ToastProvider>
