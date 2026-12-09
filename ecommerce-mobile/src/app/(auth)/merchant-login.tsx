@@ -6,7 +6,7 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import { Brand } from "@/constants/theme";
-import { NotMerchantError, useAuth } from "@/context/AuthContext";
+import { SellerNotApprovedError, WrongLoginError, useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/services/api";
 
 // Separate entry point for sellers. Customers who try it are turned away; merchants land on the Store tab.
@@ -28,7 +28,7 @@ export default function MerchantLoginScreen() {
     try {
       await signIn(email, password, "MERCHANT");
     } catch (error) {
-      const form = error instanceof NotMerchantError ? error.message : getErrorMessage(error, "Login failed. Please try again.");
+      const form = error instanceof WrongLoginError || error instanceof SellerNotApprovedError ? error.message : getErrorMessage(error, "Login failed. Please try again.");
       setErrors({ form });
       setSubmitting(false);
     }
@@ -63,13 +63,25 @@ export default function MerchantLoginScreen() {
           Customer login
         </Link>
       </View>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>New seller? </Text>
+        <Link href="/seller-register" style={styles.link}>
+          Apply to sell
+        </Link>
+      </View>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>ShopEase staff? </Text>
+        <Link href="/admin-login" style={styles.link}>
+          Admin login
+        </Link>
+      </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
   formError: { color: Brand.error, marginBottom: 12, fontSize: 14 },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 24 },
+  footer: { flexDirection: "row", justifyContent: "center", marginTop: 14 },
   footerText: { color: "#60646C", fontSize: 14 },
   link: { color: Brand.primary, fontWeight: "700", fontSize: 14 },
 });

@@ -48,6 +48,7 @@ public class MerchantSeeder implements CommandLineRunner {
             user.setEmail(email);
             user.setPassword(passwordEncoder.encode(password));
             user.setRole("MERCHANT");
+            user.setSellerStatus("APPROVED");
             user = userRepository.save(user);
             Cart cart = new Cart();
             cart.setUser(user);
@@ -55,6 +56,7 @@ public class MerchantSeeder implements CommandLineRunner {
             log.info("MerchantSeeder: created merchant account {}", email);
         } else if (!"MERCHANT".equals(user.getRole())) {
             user.setRole("MERCHANT");
+            user.setSellerStatus("APPROVED");
             userRepository.save(user);
             log.info("MerchantSeeder: {} is now a merchant", email);
         }

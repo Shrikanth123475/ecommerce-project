@@ -48,6 +48,12 @@ export async function getProducts({ search, category, brand, sort }: ProductFilt
   return data;
 }
 
+// Merchant only: just the products the logged-in merchant owns (the public list shows everyone's).
+export async function getMyProducts() {
+  const { data } = await api.get<Product[]>("/merchant/products");
+  return data;
+}
+
 export async function getProduct(id: number | string) {
   const { data } = await api.get<Product>(`/products/${id}`);
   return data;

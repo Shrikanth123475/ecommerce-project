@@ -41,16 +41,16 @@ function InfoRow({ label, value }: { label: string; value: string | null | undef
 
 export default function Profile() {
   const router = useRouter();
-  const { user, signOut, isMerchant } = useAuth();
+  const { user, signOut, isMerchant, isAdmin } = useAuth();
   const [orderCount, setOrderCount] = useState<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (isMerchant) return; // sellers have no buyer orders
+      if (isMerchant || isAdmin) return; // sellers and admins have no buyer orders
       getOrders()
         .then((orders) => setOrderCount(orders.length))
         .catch(() => {});
-    }, [isMerchant]),
+    }, [isMerchant, isAdmin]),
   );
 
   const handleLogout = async () => {
@@ -87,7 +87,11 @@ export default function Profile() {
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-        {isMerchant ? (
+        {isAdmin ? (
+          <View style={styles.tiles}>
+            <Tile icon="🛡️" label="Seller approvals" onPress={() => router.navigate("/admin")} />
+          </View>
+        ) : isMerchant ? (
           <View style={styles.tiles}>
             <Tile icon="🏬" label="My products" onPress={() => router.navigate("/merchant")} />
             <Tile icon="➕" label="Add product" onPress={() => router.push("/merchant-product")} />
@@ -100,7 +104,7 @@ export default function Profile() {
         )}
 
         <View style={styles.stack}>
-        {!isMerchant && completion < 100 ? (
+        {!isMerchant && !isAdmin && completion < 100 ? (
           <Pressable style={styles.card} onPress={() => router.push("/edit-profile")}>
             <View style={styles.rowBetween}>
               <Text style={styles.cardTitle}>Complete your profile</Text>
@@ -126,7 +130,7 @@ export default function Profile() {
           </View>
         </View>
 
-        {!isMerchant ? (
+        {!isMerchant && !isAdmin ? (
         <View style={styles.card}>
           <View style={styles.rowBetween}>
             <Text style={styles.cardTitle}>Delivery address</Text>
@@ -143,7 +147,11 @@ export default function Profile() {
         </View>
         ) : null}
 
-        {isMerchant ? (
+        {isAdmin ? (
+        <View style={styles.card}>
+          <MenuRow icon="🛡️" label="Seller approvals" detail="Review applications and manage seller access" onPress={() => router.navigate("/admin")} />
+        </View>
+        ) : isMerchant ? (
         <View style={styles.card}>
           <MenuRow icon="🏬" label="Manage products" detail="Edit prices, stock and photos" onPress={() => router.navigate("/merchant")} />
           <View style={styles.divider} />

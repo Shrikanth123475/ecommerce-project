@@ -49,14 +49,22 @@ server.error.include-message=always
 jwt.secret=change-me-to-a-long-random-string-of-32-plus-chars
 ```
 
-Optional: to get a **merchant** account (the only role allowed to add, edit or
-delete products through the API), add two more lines. The account is created on
-startup. Nobody can become a merchant by registering.
+Optional: to get a **merchant** account (a seller who can add, edit and delete their
+own products and handle their own orders) and an **admin** account (who approves
+seller applications), add these lines. Both accounts are created on startup, and
+nobody can become a merchant or admin through the API without them.
 
 ```properties
 merchant.email=merchant@shopease.com
 merchant.password=choose-a-password
+
+admin.email=admin@shopease.com
+admin.password=choose-another-password
 ```
+
+Anyone else can apply to sell on the **Merchant login** page ("Apply to sell"). Their
+account is created as *pending* and can sign in as a seller only after the admin
+approves it on the **Admin login** page.
 
 ## 4. Start the backend
 
@@ -138,9 +146,9 @@ The database starts **empty** (no users, no orders), so register first.
   catalog, the demo merchant account and some sample users and orders, so
   everyone starts with the same data. (`data/*.trace.db` is only a log and is
   ignored.)
-- Log in as the merchant with the email and password from the
-  `merchant.email` / `merchant.password` lines in step 3, or register your own
-  account. Other sample users' passwords are not shared.
+- Log in as the merchant (Merchant login page) or the admin (Admin login page) with the
+  email and password from the `merchant.*` / `admin.*` lines in step 3, or register
+  your own customer account. Other sample users' passwords are not shared.
 - Your own orders and new users change that file on **your** machine. To stop git
   showing it as modified (and to avoid committing your changes by accident), run
   once after cloning: `git update-index --assume-unchanged data/ecommerce_db.mv.db`

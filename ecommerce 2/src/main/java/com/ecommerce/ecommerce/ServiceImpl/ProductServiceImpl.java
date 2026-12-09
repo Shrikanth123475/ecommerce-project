@@ -4,7 +4,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import com.ecommerce.ecommerce.DTO.ProductDTO;
 import com.ecommerce.ecommerce.Entity.Product;
+import com.ecommerce.ecommerce.Entity.User;
 import com.ecommerce.ecommerce.Repository.ProductRepository;
+import com.ecommerce.ecommerce.Repository.UserRepository;
 import com.ecommerce.ecommerce.Service.ProductService;
 import com.ecommerce.ecommerce.util.ImageUrls;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +22,16 @@ import java.util.stream.Collectors;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+    private final UserRepository userRepository;
 
     @Override
-    public ProductDTO createProduct(ProductDTO productDTO) {
+    public ProductDTO createProduct(ProductDTO productDTO, String ownerEmail) {
+
+        User owner = userRepository.findByEmail(ownerEmail)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         Product product = Product.builder()
-                .id(productDTO.getId())
                 .name(productDTO.getName())
                 .description(productDTO.getDescription())
                 .price(productDTO.getPrice())
@@ -45,6 +51,7 @@ public class ProductServiceImpl implements ProductService {
                 .sizes(ImageUrls.join(productDTO.getSizes(), ","))
                 .sizeChart(productDTO.getSizeChart())
                 .offers(ImageUrls.join(productDTO.getOffers(), ","))
+                .owner(owner)
 
                 .build();
 
@@ -75,12 +82,15 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductDTO updateProduct(
             Long id,
-            ProductDTO productDTO
+            ProductDTO productDTO,
+            String ownerEmail
     ) {
 
         Product product = productRepository.findById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        requireOwner(product, ownerEmail);
 
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
@@ -115,9 +125,35 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void deleteProduct(Long id) {
+    public void deleteProduct(Long id, String ownerEmail) {
 
-        productRepository.deleteById(id);
+        Product product = productRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        requireOwner(product, ownerEmail);
+
+        productRepository.delete(product);
+    }
+
+    @Override
+    public List<ProductDTO> getProductsOwnedBy(String ownerEmail) {
+
+        return productRepository.findByOwnerEmailOrderByIdAsc(ownerEmail)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    // A merchant may only change their own products. Products with no owner can't be changed by anyone.
+    private void requireOwner(Product product, String ownerEmail) {
+        User owner = product.getOwner();
+        if (owner == null || !owner.getEmail().equals(ownerEmail)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only change your own products"
+            );
+        }
     }
 
     @Override

@@ -47,4 +47,10 @@ public class Product {
     // Campaign tags, "," separated: sale50, clearance, festive
     @Column(length = 200)
     private String offers;
+
+    // The merchant who owns this product. Only the owner may edit or delete it.
+    // Never sent to clients (ProductDTO has no owner field).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
 }

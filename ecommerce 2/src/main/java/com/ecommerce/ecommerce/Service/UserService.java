@@ -9,6 +9,8 @@ import com.ecommerce.ecommerce.Entity.User;
 public interface UserService {
 
   UserResponseDTO register (UserDTO userDTO);
+  /** Public seller sign-up: creates a MERCHANT account in PENDING state. */
+  UserResponseDTO registerSeller (UserDTO userDTO);
   AuthResponseDTO login (LoginDTO loginDTO);
   void deleteUserByEmail(String email);
     UserResponseDTO getProfile(String email);

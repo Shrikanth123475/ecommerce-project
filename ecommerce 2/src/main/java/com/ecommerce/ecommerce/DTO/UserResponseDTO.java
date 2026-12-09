@@ -19,5 +19,8 @@ public class UserResponseDTO {
     private String city;
     private String pincode;
     private String role;
+    private String storeName;
+    // Sellers only: PENDING, APPROVED or REJECTED
+    private String sellerStatus;
 
 }

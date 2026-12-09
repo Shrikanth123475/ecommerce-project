@@ -11,17 +11,40 @@ type AuthContextValue = {
   token: string | null;
   user: User | null;
   loading: boolean;
+  /** An approved seller. */
   isMerchant: boolean;
-  /** Pass role "MERCHANT" for the merchant login page: other accounts are rejected before the session starts. */
-  signIn: (email: string, password: string, requireRole?: "MERCHANT") => Promise<void>;
+  isAdmin: boolean;
+  /** Each login page passes its own role: accounts of the other role are rejected before the session starts. */
+  signIn: (email: string, password: string, requireRole?: Role) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (input: ProfileInput) => Promise<void>;
 };
 
-export class NotMerchantError extends Error {
-  constructor() {
-    super("This account is not a merchant account. Please use the customer login.");
+export type Role = "CUSTOMER" | "MERCHANT" | "ADMIN";
+
+const LOGIN_PAGE: Record<Role, string> = {
+  CUSTOMER: "customer login",
+  MERCHANT: "merchant login",
+  ADMIN: "admin login",
+};
+const ARTICLE: Record<Role, string> = { CUSTOMER: "a customer", MERCHANT: "a merchant", ADMIN: "an admin" };
+
+// The account is real but belongs to a different login page.
+export class WrongLoginError extends Error {
+  constructor(actual: Role) {
+    super(`This is ${ARTICLE[actual]} account. Please use the ${LOGIN_PAGE[actual]}.`);
+  }
+}
+
+// A seller account that an admin hasn't approved (yet) can't start a session.
+export class SellerNotApprovedError extends Error {
+  constructor(status: "PENDING" | "REJECTED") {
+    super(
+      status === "PENDING"
+        ? "Your seller application is waiting for admin approval. You can sign in once it is approved."
+        : "Your seller application was not approved, or your access was withdrawn. Please contact the admin.",
+    );
   }
 }
 
@@ -52,8 +75,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const stored = await getToken();
         if (stored) {
           const profile = await authService.getProfile();
-          setToken(stored);
-          setUser(profile);
+          if (profile.role === "MERCHANT" && profile.sellerStatus && profile.sellerStatus !== "APPROVED") {
+            // The seller was rejected (or is still pending) since the last visit: don't restore the session.
+            await clearToken();
+          } else {
+            setToken(stored);
+            setUser(profile);
+          }
         }
       } catch {
         await clearToken();
@@ -63,13 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string, requireRole?: "MERCHANT") => {
+  const signIn = useCallback(async (email: string, password: string, requireRole?: Role) => {
     const newToken = await authService.login(email.trim(), password);
     await saveToken(newToken);
     try {
       const profile = await authService.getProfile();
-      if (requireRole && profile.role !== requireRole) {
-        throw new NotMerchantError();
+      const actual: Role = profile.role ?? "CUSTOMER";
+      if (requireRole && actual !== requireRole) {
+        throw new WrongLoginError(actual);
+      }
+      if (actual === "MERCHANT" && profile.sellerStatus && profile.sellerStatus !== "APPROVED") {
+        throw new SellerNotApprovedError(profile.sellerStatus);
       }
       setUser(profile);
       setToken(newToken);
@@ -92,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, user, loading, isMerchant: user?.role === "MERCHANT", signIn, signUp, signOut, updateProfile }),
+    () => ({ token, user, loading, isMerchant: user?.role === "MERCHANT" && user.sellerStatus === "APPROVED", isAdmin: user?.role === "ADMIN", signIn, signUp, signOut, updateProfile }),
     [token, user, loading, signIn, signUp, signOut, updateProfile],
   );
 

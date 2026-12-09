@@ -7,7 +7,10 @@ import java.util.List;
 
 public interface ProductService {
 
-    ProductDTO createProduct(ProductDTO productDTO);
+    ProductDTO createProduct(ProductDTO productDTO, String ownerEmail);
+
+    /** Merchant only: just the products this merchant owns. */
+    List<ProductDTO> getProductsOwnedBy(String ownerEmail);
 
     List<ProductDTO> getAllProducts();
     List<String> getAllCategories();
@@ -15,9 +18,9 @@ public interface ProductService {
     List<String> getAllBrands();
     ProductDTO getProductById(Long id);
 
-    ProductDTO updateProduct(Long id, ProductDTO productDTO);
+    ProductDTO updateProduct(Long id, ProductDTO productDTO, String ownerEmail);
 
-    void deleteProduct(Long id);
+    void deleteProduct(Long id, String ownerEmail);
     List<ProductDTO> filterProducts(
             String category,
             String brand,

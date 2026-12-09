@@ -34,12 +34,15 @@ public class SecurityConfig {
                                 "/error",
                                 "/api/users/login",
                                 "/api/users/register",
+                                "/api/users/register-seller",
                                 "/product-images/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
                         .requestMatchers("/api/products", "/api/products/**").hasRole("MERCHANT")
 
                         .requestMatchers("/api/orders/merchant", "/api/orders/merchant/**").hasRole("MERCHANT")
+                        .requestMatchers("/api/merchant/**").hasRole("MERCHANT")
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )

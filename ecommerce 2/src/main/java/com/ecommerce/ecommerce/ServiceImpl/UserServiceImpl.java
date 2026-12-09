@@ -10,6 +10,7 @@ import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
 import com.ecommerce.ecommerce.Service.JwtService;
 import com.ecommerce.ecommerce.Service.UserService;
+import com.ecommerce.ecommerce.util.SellerStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,29 @@ public UserServiceImpl (
 
 @Override
     public UserResponseDTO register(UserDTO userDTO){
+    return toResponse(createUser(userDTO, null, null, null));
+}
+
+@Override
+    public UserResponseDTO registerSeller(UserDTO userDTO){
+    if (isBlank(userDTO.getName())) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your name is required");
+    }
+    if (isBlank(userDTO.getEmail())) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+    }
+    if (isBlank(userDTO.getStoreName())) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Store name is required");
+    }
+    // The role can only be set here, never from the request, and the account stays PENDING until approved.
+    User seller = createUser(userDTO, "MERCHANT", SellerStatus.PENDING, userDTO.getStoreName().trim());
+    seller.setPhone(userDTO.getPhone());
+    seller.setCity(userDTO.getCity());
+    return toResponse(userRepository.save(seller));
+}
+
+// Shared by customer and seller sign-up: checks, password hashing, the account and its cart.
+private User createUser(UserDTO userDTO, String role, String sellerStatus, String storeName) {
     if(userRepository.existsByEmail(userDTO.getEmail())){
         throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -57,6 +81,9 @@ public UserServiceImpl (
     user.setEmail(userDTO.getEmail());
     user.setPassword(passwordEncoder.encode(password));
     user.setAddress(userDTO.getAddress());
+    user.setRole(role);
+    user.setSellerStatus(sellerStatus);
+    user.setStoreName(storeName);
 
     User savedUser = userRepository.save(user);
 
@@ -64,7 +91,11 @@ public UserServiceImpl (
     cart.setUser(savedUser);
     savedUser.setCart(cart);
     cartRepository.save(cart);
-    return toResponse(savedUser);
+    return savedUser;
+}
+
+private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
 }
 @Override
     public AuthResponseDTO login (LoginDTO loginDTO){
@@ -156,7 +187,10 @@ User user = userRepository.findByEmail(email)
                 .dateOfBirth(user.getDateOfBirth())
                 .city(user.getCity())
                 .pincode(user.getPincode())
-                .role("MERCHANT".equals(user.getRole()) ? "MERCHANT" : "CUSTOMER")
+                .role("ADMIN".equals(user.getRole()) ? "ADMIN"
+                        : "MERCHANT".equals(user.getRole()) ? "MERCHANT" : "CUSTOMER")
+                .storeName(user.getStoreName())
+                .sellerStatus(SellerStatus.effective(user))
                 .build();
     }
 }

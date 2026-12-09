@@ -11,6 +11,7 @@ import com.ecommerce.ecommerce.Entity.*;
 import com.ecommerce.ecommerce.Repository.CartItemRepository;
 import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.OrderRepository;
+import com.ecommerce.ecommerce.Repository.ShipmentRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
 import com.ecommerce.ecommerce.Service.OrderService;
 import com.ecommerce.ecommerce.util.ImageUrls;
@@ -23,7 +24,9 @@ import com.ecommerce.ecommerce.Repository.ProductRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
+    private final ShipmentRepository shipmentRepository;
     private final EntityManager entityManager;
 
     // One transaction: if any item fails, nothing (stock, order, cart) is changed.
@@ -66,6 +70,8 @@ public class OrderServiceImpl implements OrderService {
                 .forEach(p -> entityManager.refresh(p, LockModeType.PESSIMISTIC_WRITE));
 
         List<OrderItem> orderItems = new ArrayList<>();
+        // One shipment per seller: each merchant fulfils only their own products.
+        Map<Long, Shipment> shipments = new LinkedHashMap<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (CartItem cartItem : cart.getCartItems()) {
@@ -87,11 +93,22 @@ public class OrderServiceImpl implements OrderService {
             );
             productRepository.save(product);
 
+            final User seller = product.getOwner();
+            Shipment shipment = shipments.computeIfAbsent(
+                    seller == null ? 0L : seller.getId(),
+                    key -> Shipment.builder()
+                            .order(order)
+                            .seller(seller)
+                            .status("PLACED")
+                            .build());
+
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
+            orderItem.setShipment(shipment);
             orderItem.setProduct(product);
             orderItem.setQuantity(cartItem.getQuantity());
             orderItem.setSize(cartItem.getSize());
+            shipment.getItems().add(orderItem);
 
             BigDecimal price = product.getPrice();
             orderItem.setPrice(price);
@@ -108,6 +125,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         order.setOrderItems(orderItems);
+        order.setShipments(new ArrayList<>(shipments.values()));
         order.setTotalAmount(totalAmount);
 
         Order savedOrder = orderRepository.save(order);
@@ -180,35 +198,31 @@ public class OrderServiceImpl implements OrderService {
             );
         }
 
-        Order savedOrder = cancelAndRestock(order);
+        lockProducts(order.getOrderItems());
+
+        // Cancel every part that is still open. A part a merchant already cancelled was restocked then,
+        // so it must not be restocked again.
+        if (order.getShipments() == null || order.getShipments().isEmpty()) {
+            // Safety net for an order that somehow has no shipments: restock everything once.
+            restock(order.getOrderItems());
+            order.setStatus("CANCELLED");
+        } else {
+            for (Shipment shipment : order.getShipments()) {
+                if (!"CANCELLED".equals(shipment.getStatus())) {
+                    restock(shipment.getItems());
+                    shipment.setStatus("CANCELLED");
+                }
+            }
+            refreshOrderStatus(order);
+        }
+        Order savedOrder = orderRepository.save(order);
 
         return toResponse(savedOrder, savedOrder.getUser().getEmail());
     }
 
-    // Marks the order cancelled and puts its items back in stock. Caller holds the order lock.
-    private Order cancelAndRestock(Order order) {
-        order.getOrderItems().stream()
-                .map(OrderItem::getProduct)
-                .sorted(Comparator.comparing(Product::getId))
-                .distinct()
-                .forEach(p -> entityManager.refresh(p, LockModeType.PESSIMISTIC_WRITE));
-
-        for (OrderItem orderItem : order.getOrderItems()) {
-            Product product = orderItem.getProduct();
-            product.setQuantity(
-                    product.getQuantity()
-                            + orderItem.getQuantity()
-            );
-            productRepository.save(product);
-        }
-
-        order.setStatus("CANCELLED");
-        return orderRepository.save(order);
-    }
-
     @Override
-    public List<MerchantOrderResponseDTO> getAllOrders() {
-        return orderRepository.findAllByOrderByIdDesc()
+    public List<MerchantOrderResponseDTO> getOrdersForMerchant(String merchantEmail) {
+        return shipmentRepository.findBySellerEmailOrderByOrderIdDesc(merchantEmail)
                 .stream()
                 .map(this::toMerchantResponse)
                 .toList();
@@ -216,31 +230,34 @@ public class OrderServiceImpl implements OrderService {
 
     @Transactional
     @Override
-    public MerchantOrderResponseDTO updateStatus(Long orderId, String status) {
+    public MerchantOrderResponseDTO updateStatus(Long orderId, String status, String merchantEmail) {
         String next = status == null ? "" : status.trim().toUpperCase();
 
-        Order order = orderRepository.findById(orderId)
+        // A merchant can only act on their own part of an order; for anyone else it simply doesn't exist.
+        Shipment shipment = shipmentRepository.findByOrderIdAndSellerEmail(orderId, merchantEmail)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = shipment.getOrder();
 
-        // Lock the order so two quick taps can't apply the same step (or restock) twice.
+        // Lock the order (the customer's cancel locks it too), then re-read this shipment's state.
         entityManager.refresh(order, LockModeType.PESSIMISTIC_WRITE);
-        String current = order.getStatus();
+        entityManager.refresh(shipment);
+        String current = shipment.getStatus();
 
         switch (next) {
             case "SHIPPED" -> {
                 requireStatus(current, "PLACED", "Only a new order can be marked as shipped");
-                order.setStatus("SHIPPED");
-                order = orderRepository.save(order);
+                shipment.setStatus("SHIPPED");
             }
             case "DELIVERED" -> {
                 requireStatus(current, "SHIPPED", "Only a shipped order can be marked as delivered");
-                order.setStatus("DELIVERED");
-                order = orderRepository.save(order);
+                shipment.setStatus("DELIVERED");
             }
             case "CANCELLED" -> {
                 requireStatus(current, "PLACED", "Only an order that hasn't shipped can be cancelled");
-                order = cancelAndRestock(order);
+                lockProducts(shipment.getItems());
+                restock(shipment.getItems());
+                shipment.setStatus("CANCELLED");
             }
             default -> throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -248,7 +265,11 @@ public class OrderServiceImpl implements OrderService {
             );
         }
 
-        return toMerchantResponse(order);
+        shipmentRepository.save(shipment);
+        refreshOrderStatus(order);
+        orderRepository.save(order);
+
+        return toMerchantResponse(shipment);
     }
 
     private void requireStatus(String current, String expected, String message) {
@@ -257,24 +278,72 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    private List<OrderItemResponseDTO> toItems(Order order) {
-        return order.getOrderItems()
-                .stream()
-                .map(item -> new OrderItemResponseDTO(
-                        item.getProduct().getId(),
-                        item.getProduct().getName(),
-                        item.getProduct().getDescription(),
-                        item.getPrice(),
-                        item.getQuantity(),
-                        ImageUrls.hero(item.getProduct().getImageUrl(), item.getProduct().getImageUrls()),
-                        item.getSize()
-                ))
-                .toList();
+    private void lockProducts(List<OrderItem> items) {
+        items.stream()
+                .map(OrderItem::getProduct)
+                .sorted(Comparator.comparing(Product::getId))
+                .distinct()
+                .forEach(p -> entityManager.refresh(p, LockModeType.PESSIMISTIC_WRITE));
     }
 
-    private MerchantOrderResponseDTO toMerchantResponse(Order order) {
+    // Puts the items back in stock. Callers lock the products first.
+    private void restock(List<OrderItem> items) {
+        for (OrderItem orderItem : items) {
+            Product product = orderItem.getProduct();
+            product.setQuantity(product.getQuantity() + orderItem.getQuantity());
+            productRepository.save(product);
+        }
+    }
+
+    /**
+     * The customer sees one status for the whole order, worked out from the sellers' parts:
+     * everything cancelled -> CANCELLED; everything left delivered -> DELIVERED;
+     * anything shipped or delivered -> SHIPPED; otherwise PLACED.
+     */
+    private void refreshOrderStatus(Order order) {
+        List<Shipment> all = order.getShipments();
+        if (all == null || all.isEmpty()) {
+            return;
+        }
+        List<Shipment> open = all.stream()
+                .filter(s -> !"CANCELLED".equals(s.getStatus()))
+                .toList();
+
+        String status;
+        if (open.isEmpty()) {
+            status = "CANCELLED";
+        } else if (open.stream().allMatch(s -> "DELIVERED".equals(s.getStatus()))) {
+            status = "DELIVERED";
+        } else if (open.stream().anyMatch(s -> "SHIPPED".equals(s.getStatus()) || "DELIVERED".equals(s.getStatus()))) {
+            status = "SHIPPED";
+        } else {
+            status = "PLACED";
+        }
+        order.setStatus(status);
+    }
+
+    private OrderItemResponseDTO toItem(OrderItem item) {
+        return new OrderItemResponseDTO(
+                item.getProduct().getId(),
+                item.getProduct().getName(),
+                item.getProduct().getDescription(),
+                item.getPrice(),
+                item.getQuantity(),
+                ImageUrls.hero(item.getProduct().getImageUrl(), item.getProduct().getImageUrls()),
+                item.getSize()
+        );
+    }
+
+    // What one merchant sees of an order: their own items and total, and their own status.
+    private MerchantOrderResponseDTO toMerchantResponse(Shipment shipment) {
+        Order order = shipment.getOrder();
         // Very old orders can have no customer attached: show them instead of failing the whole list.
         User customer = order.getUser();
+        List<OrderItemResponseDTO> items = shipment.getItems().stream().map(this::toItem).toList();
+        BigDecimal total = shipment.getItems().stream()
+                .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         return new MerchantOrderResponseDTO(
                 order.getId(),
                 customer != null ? customer.getName() : "Unknown customer",
@@ -283,15 +352,19 @@ public class OrderServiceImpl implements OrderService {
                 customer != null ? customer.getAddress() : null,
                 customer != null ? customer.getCity() : null,
                 customer != null ? customer.getPincode() : null,
-                order.getTotalAmount(),
-                order.getStatus(),
-                toItems(order),
+                // Old orders that have no items keep the total they were saved with.
+                items.isEmpty() ? order.getTotalAmount() : total,
+                shipment.getStatus(),
+                items,
                 order.getOrderDate()
         );
     }
 
     private OrderResponseDTO toResponse(Order order, String email) {
-        List<OrderItemResponseDTO> items = toItems(order);
+        List<OrderItemResponseDTO> items = order.getOrderItems()
+                .stream()
+                .map(this::toItem)
+                .toList();
 
         long orderNumber = orderRepository
                 .countByUserAndIdLessThanEqual(order.getUser(), order.getId());
