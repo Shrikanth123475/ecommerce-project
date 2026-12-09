@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -17,9 +18,11 @@ public class ProductController {
 
     @PostMapping
     public ProductDTO createProduct(
-            @RequestBody ProductDTO productDTO) {
+            @RequestBody ProductDTO productDTO,
+            Principal principal) {
 
-        return productService.createProduct(productDTO);
+        // The new product belongs to the merchant who is logged in.
+        return productService.createProduct(productDTO, principal.getName());
     }
 
     @GetMapping
@@ -77,19 +80,22 @@ public class ProductController {
     @PutMapping("/{id}")
     public ProductDTO updateProduct(
             @PathVariable Long id,
-            @RequestBody ProductDTO productDTO) {
+            @RequestBody ProductDTO productDTO,
+            Principal principal) {
 
         return productService.updateProduct(
                 id,
-                productDTO
+                productDTO,
+                principal.getName()
         );
     }
 
     @DeleteMapping("/{id}")
     public String deleteProduct(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Principal principal) {
 
-        productService.deleteProduct(id);
+        productService.deleteProduct(id, principal.getName());
 
         return "Product deleted successfully";
     }

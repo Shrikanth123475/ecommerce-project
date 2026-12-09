@@ -12,7 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getErrorMessage } from "@/services/api";
-import { deleteProduct, getProducts, type Product } from "@/services/productService";
+import { deleteProduct, getMyProducts, type Product } from "@/services/productService";
 import { confirmAction } from "@/utils/confirm";
 import { formatPrice } from "@/utils/format";
 import { discountPercent, galleryOf } from "@/utils/product";
@@ -44,7 +44,7 @@ export default function MerchantScreen() {
     if (isRefresh) setRefreshing(true);
     else if (!hasLoaded.current) setLoading(true);
     try {
-      setProducts(await getProducts());
+      setProducts(await getMyProducts());
       setError(null);
       hasLoaded.current = true;
     } catch (e) {

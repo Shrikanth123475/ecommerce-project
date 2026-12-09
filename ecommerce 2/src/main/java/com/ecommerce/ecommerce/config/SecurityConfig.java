@@ -40,6 +40,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/products", "/api/products/**").hasRole("MERCHANT")
 
                         .requestMatchers("/api/orders/merchant", "/api/orders/merchant/**").hasRole("MERCHANT")
+                        .requestMatchers("/api/merchant/**").hasRole("MERCHANT")
 
                         .anyRequest().authenticated()
                 )

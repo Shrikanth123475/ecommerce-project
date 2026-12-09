@@ -22,6 +22,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
        WHERE p.brand IS NOT NULL
        """)
     List<String> findAllBrands();
+    // Products owned by the merchant with this email.
+    List<Product> findByOwnerEmailOrderByIdAsc(String email);
+
+    // Products nobody owns yet (created before ownership existed).
+    List<Product> findByOwnerIsNull();
+
     List<Product> findByPriceLessThanEqual(
             BigDecimal price
     );
