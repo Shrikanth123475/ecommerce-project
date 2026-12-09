@@ -31,15 +31,16 @@ import java.util.List;
 
         // Merchant only (see SecurityConfig): all customers' orders and the fulfilment steps.
         @GetMapping("/merchant")
-        public List<MerchantOrderResponseDTO> getAllOrders() {
-            return orderService.getAllOrders();
+        public List<MerchantOrderResponseDTO> getAllOrders(Principal principal) {
+            return orderService.getOrdersForMerchant(principal.getName());
         }
 
         @PutMapping("/merchant/{orderId}/status")
         public MerchantOrderResponseDTO updateStatus(
                 @PathVariable Long orderId,
-                @RequestBody OrderStatusDTO body) {
-            return orderService.updateStatus(orderId, body.getStatus());
+                @RequestBody OrderStatusDTO body,
+                Principal principal) {
+            return orderService.updateStatus(orderId, body.getStatus(), principal.getName());
         }
 
         @GetMapping("/{orderId}")

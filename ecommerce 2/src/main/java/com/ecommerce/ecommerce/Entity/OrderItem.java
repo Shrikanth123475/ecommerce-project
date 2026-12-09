@@ -33,4 +33,9 @@ public class OrderItem {
     @ManyToOne
     @JoinColumn(name="order_id")
     private Order order;
+
+    // The seller's part of the order this item is fulfilled in.
+    @ManyToOne
+    @JoinColumn(name="shipment_id")
+    private Shipment shipment;
 }

@@ -23,12 +23,13 @@ public interface OrderService {
             String email
     );
 
-    /** Merchant only: every customer's orders, newest first. */
-    List<MerchantOrderResponseDTO> getAllOrders();
+    /** Merchant only: this merchant's part of every order (their items only), newest first. */
+    List<MerchantOrderResponseDTO> getOrdersForMerchant(String merchantEmail);
 
-    /** Merchant only: PLACED -> SHIPPED -> DELIVERED, or cancel a PLACED order. */
+    /** Merchant only: move this merchant's part of an order PLACED -> SHIPPED -> DELIVERED, or cancel it. */
     MerchantOrderResponseDTO updateStatus(
             Long orderId,
-            String status
+            String status,
+            String merchantEmail
     );
 }

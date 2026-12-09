@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class ProductOwnerBackfill {
     @Value("${merchant.email:}")
     private String merchantEmail;
 
+    @Order(1) // before ShipmentBackfill, which groups old order items by product owner
     @EventListener(ApplicationReadyEvent.class)
     public void assignUnownedProducts() {
         if (merchantEmail.isBlank()) {

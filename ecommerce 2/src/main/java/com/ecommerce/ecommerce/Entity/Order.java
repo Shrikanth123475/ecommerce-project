@@ -33,6 +33,10 @@ public class Order {
 
     private LocalDateTime orderDate;
 
+    // One per seller involved in this order (see Shipment). Order.status is derived from them.
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    private List<Shipment> shipments;
+
 
 
 }
