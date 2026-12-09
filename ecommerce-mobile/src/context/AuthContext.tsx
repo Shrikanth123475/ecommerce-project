@@ -12,8 +12,8 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   isMerchant: boolean;
-  /** Pass role "MERCHANT" for the merchant login page: other accounts are rejected before the session starts. */
-  signIn: (email: string, password: string, requireRole?: "MERCHANT") => Promise<void>;
+  /** Each login page passes its own role: accounts of the other role are rejected before the session starts. */
+  signIn: (email: string, password: string, requireRole?: "MERCHANT" | "CUSTOMER") => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (input: ProfileInput) => Promise<void>;
@@ -22,6 +22,12 @@ type AuthContextValue = {
 export class NotMerchantError extends Error {
   constructor() {
     super("This account is not a merchant account. Please use the customer login.");
+  }
+}
+
+export class MerchantAccountError extends Error {
+  constructor() {
+    super("This is a merchant account. Please use the merchant login.");
   }
 }
 
@@ -63,13 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string, requireRole?: "MERCHANT") => {
+  const signIn = useCallback(async (email: string, password: string, requireRole?: "MERCHANT" | "CUSTOMER") => {
     const newToken = await authService.login(email.trim(), password);
     await saveToken(newToken);
     try {
       const profile = await authService.getProfile();
       if (requireRole && profile.role !== requireRole) {
-        throw new NotMerchantError();
+        throw requireRole === "MERCHANT" ? new NotMerchantError() : new MerchantAccountError();
       }
       setUser(profile);
       setToken(newToken);
