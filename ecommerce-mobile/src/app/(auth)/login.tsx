@@ -6,7 +6,7 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import { Brand } from "@/constants/theme";
-import { MerchantAccountError, useAuth } from "@/context/AuthContext";
+import { WrongLoginError, useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "@/services/api";
 
 export default function LoginScreen() {
@@ -27,7 +27,7 @@ export default function LoginScreen() {
     try {
       await signIn(email, password, "CUSTOMER");
     } catch (error) {
-      const form = error instanceof MerchantAccountError ? error.message : getErrorMessage(error, "Login failed. Please try again.");
+      const form = error instanceof WrongLoginError ? error.message : getErrorMessage(error, "Login failed. Please try again.");
       setErrors({ form });
       setSubmitting(false);
     }

@@ -18,5 +18,7 @@ public class UserDTO {
     private String dateOfBirth;
     private String city;
     private String pincode;
+    // Seller sign-up only
+    private String storeName;
 }
 

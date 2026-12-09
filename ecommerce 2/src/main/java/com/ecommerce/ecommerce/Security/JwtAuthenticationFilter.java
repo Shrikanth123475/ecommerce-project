@@ -66,7 +66,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 var authorities = java.util.List.of(
                         new org.springframework.security.core.authority.SimpleGrantedAuthority(
-                                "MERCHANT".equals(account.getRole()) ? "ROLE_MERCHANT" : "ROLE_CUSTOMER"));
+                                com.ecommerce.ecommerce.util.SellerStatus.authorityFor(account)));
 
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(

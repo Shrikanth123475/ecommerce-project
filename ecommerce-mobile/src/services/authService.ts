@@ -10,7 +10,10 @@ export type User = {
   dateOfBirth: string | null;
   city: string | null;
   pincode: string | null;
-  role?: "MERCHANT" | "CUSTOMER";
+  role?: "MERCHANT" | "CUSTOMER" | "ADMIN";
+  storeName?: string | null;
+  /** Sellers only. A seller can sign in only when this is APPROVED. */
+  sellerStatus?: "PENDING" | "APPROVED" | "REJECTED" | null;
 };
 
 export type ProfileInput = {
@@ -48,5 +51,20 @@ export async function getProfile() {
 // Email is the login identity and can't be changed.
 export async function updateProfile(input: ProfileInput) {
   const { data } = await api.put<User>("/users/profile", input);
+  return data;
+}
+
+export type SellerRegisterInput = {
+  name: string;
+  email: string;
+  password: string;
+  storeName: string;
+  phone?: string;
+  city?: string;
+};
+
+// Creates a seller account in PENDING state: it can't sign in as a seller until an admin approves it.
+export async function registerSeller(input: SellerRegisterInput) {
+  const { data } = await api.post<User>("/users/register-seller", input);
   return data;
 }

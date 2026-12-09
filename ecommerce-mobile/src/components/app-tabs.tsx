@@ -17,6 +17,7 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
   orders: { label: "Orders", icon: "cube-outline", iconActive: "cube" },
   wishlist: { label: "Wishlist", icon: "heart-outline", iconActive: "heart" },
   merchant: { label: "Products", icon: "storefront-outline", iconActive: "storefront" },
+  admin: { label: "Sellers", icon: "shield-checkmark-outline", iconActive: "shield-checkmark" },
   "merchant-orders": { label: "Orders", icon: "receipt-outline", iconActive: "receipt" },
   profile: { label: "Profile", icon: "person-outline", iconActive: "person" },
 };
@@ -24,18 +25,21 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
 // Floating pill bar: the active tab expands into a lime pill with its label.
 // Sellers get a seller-only app (like Seller Hub / Seller Central): no cart, buyer orders or wishlist.
 const MERCHANT_TABS = ["merchant", "merchant-orders", "profile"];
+// Admins only review seller applications.
+const ADMIN_TABS = ["admin", "profile"];
+const CUSTOMER_TABS = ["home", "cart", "orders", "wishlist", "profile"];
 
 function FloatingTabBar({ state, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const { isMerchant } = useAuth();
+  const { isMerchant, isAdmin } = useAuth();
+  const allowed = isAdmin ? ADMIN_TABS : isMerchant ? MERCHANT_TABS : CUSTOMER_TABS;
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       <View style={styles.bar}>
         {state.routes.map((route, index) => {
           const base = TABS[route.name];
-          if (!base || (route.name.startsWith("merchant") && !isMerchant)) return null;
-          if (isMerchant && !MERCHANT_TABS.includes(route.name)) return null;
-          const tab = isMerchant && route.name === "profile" ? { ...base, label: "Account" } : base;
+          if (!base || !allowed.includes(route.name)) return null;
+          const tab = (isMerchant || isAdmin) && route.name === "profile" ? { ...base, label: "Account" } : base;
           const focused = state.index === index;
           return (
             <Pressable
@@ -63,6 +67,7 @@ export default function AppTabs() {
       <Tabs.Screen name="cart" />
       <Tabs.Screen name="orders" />
       <Tabs.Screen name="wishlist" />
+      <Tabs.Screen name="admin" />
       <Tabs.Screen name="merchant" />
       <Tabs.Screen name="merchant-orders" />
       <Tabs.Screen name="profile" />

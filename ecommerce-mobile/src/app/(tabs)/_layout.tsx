@@ -4,13 +4,17 @@ import AppTabs from "@/components/app-tabs";
 import { useAuth } from "@/context/AuthContext";
 
 const CUSTOMER_ONLY = ["/home", "/cart", "/orders", "/wishlist"];
+const MERCHANT_ONLY = ["/merchant", "/merchant-orders"];
 
 export default function TabsLayout() {
-  const { isMerchant } = useAuth();
+  const { isMerchant, isAdmin } = useAuth();
   const pathname = usePathname();
 
-  // Sellers only use the Products and Account screens.
-  if (isMerchant && CUSTOMER_ONLY.includes(pathname)) {
+  // Each kind of account only uses its own screens (and Account), even if it types another URL.
+  if (isAdmin && [...CUSTOMER_ONLY, ...MERCHANT_ONLY].includes(pathname)) {
+    return <Redirect href="/admin" />;
+  }
+  if (isMerchant && [...CUSTOMER_ONLY, "/admin"].includes(pathname)) {
     return <Redirect href="/merchant" />;
   }
   return <AppTabs />;

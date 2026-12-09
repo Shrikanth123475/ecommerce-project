@@ -23,6 +23,12 @@ public class UserController {
     }
 
 
+    // Anyone can apply to sell; the account can't do anything until an admin approves it.
+    @PostMapping("/register-seller")
+    public UserResponseDTO registerSeller(@RequestBody UserDTO userDTO) {
+        return userService.registerSeller(userDTO);
+    }
+
     @PostMapping("/login")
     public AuthResponseDTO login(@RequestBody LoginDTO loginDTO) {
         return userService.login(loginDTO);

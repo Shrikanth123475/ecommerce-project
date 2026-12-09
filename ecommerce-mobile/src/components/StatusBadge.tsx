@@ -6,6 +6,9 @@ const STATUS_STYLES: Record<string, { label: string; color: string }> = {
   PLACED: { label: "Placed", color: "#388E3C" },
   SHIPPED: { label: "Shipped", color: "#1D4ED8" },
   DELIVERED: { label: "Delivered", color: "#15803D" },
+  PENDING: { label: "Pending", color: "#D97706" },
+  APPROVED: { label: "Approved", color: "#15803D" },
+  REJECTED: { label: "Rejected", color: Brand.error },
   CANCELLED: { label: "Cancelled", color: Brand.error },
 };
 
