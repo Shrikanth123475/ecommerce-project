@@ -10,6 +10,7 @@ export type User = {
   dateOfBirth: string | null;
   city: string | null;
   pincode: string | null;
+  role?: "MERCHANT" | "CUSTOMER";
 };
 
 export type ProfileInput = {

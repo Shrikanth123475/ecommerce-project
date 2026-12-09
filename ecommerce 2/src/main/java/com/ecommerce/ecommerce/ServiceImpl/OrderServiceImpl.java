@@ -4,6 +4,7 @@ import java.util.Comparator;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.EntityManager;
 import org.springframework.transaction.annotation.Transactional;
+import com.ecommerce.ecommerce.DTO.MerchantOrderResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderItemResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderResponseDTO;
 import com.ecommerce.ecommerce.Entity.*;
@@ -172,6 +173,20 @@ public class OrderServiceImpl implements OrderService {
         if ("CANCELLED".equals(order.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order already cancelled");
         }
+        if (!"PLACED".equals(order.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "This order has already been shipped and can no longer be cancelled"
+            );
+        }
+
+        Order savedOrder = cancelAndRestock(order);
+
+        return toResponse(savedOrder, savedOrder.getUser().getEmail());
+    }
+
+    // Marks the order cancelled and puts its items back in stock. Caller holds the order lock.
+    private Order cancelAndRestock(Order order) {
         order.getOrderItems().stream()
                 .map(OrderItem::getProduct)
                 .sorted(Comparator.comparing(Product::getId))
@@ -188,13 +203,62 @@ public class OrderServiceImpl implements OrderService {
         }
 
         order.setStatus("CANCELLED");
-        Order savedOrder = orderRepository.save(order);
-
-        return toResponse(savedOrder, savedOrder.getUser().getEmail());
+        return orderRepository.save(order);
     }
 
-    private OrderResponseDTO toResponse(Order order, String email) {
-        List<OrderItemResponseDTO> items = order.getOrderItems()
+    @Override
+    public List<MerchantOrderResponseDTO> getAllOrders() {
+        return orderRepository.findAllByOrderByIdDesc()
+                .stream()
+                .map(this::toMerchantResponse)
+                .toList();
+    }
+
+    @Transactional
+    @Override
+    public MerchantOrderResponseDTO updateStatus(Long orderId, String status) {
+        String next = status == null ? "" : status.trim().toUpperCase();
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        // Lock the order so two quick taps can't apply the same step (or restock) twice.
+        entityManager.refresh(order, LockModeType.PESSIMISTIC_WRITE);
+        String current = order.getStatus();
+
+        switch (next) {
+            case "SHIPPED" -> {
+                requireStatus(current, "PLACED", "Only a new order can be marked as shipped");
+                order.setStatus("SHIPPED");
+                order = orderRepository.save(order);
+            }
+            case "DELIVERED" -> {
+                requireStatus(current, "SHIPPED", "Only a shipped order can be marked as delivered");
+                order.setStatus("DELIVERED");
+                order = orderRepository.save(order);
+            }
+            case "CANCELLED" -> {
+                requireStatus(current, "PLACED", "Only an order that hasn't shipped can be cancelled");
+                order = cancelAndRestock(order);
+            }
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Status must be SHIPPED, DELIVERED or CANCELLED"
+            );
+        }
+
+        return toMerchantResponse(order);
+    }
+
+    private void requireStatus(String current, String expected, String message) {
+        if (!expected.equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        }
+    }
+
+    private List<OrderItemResponseDTO> toItems(Order order) {
+        return order.getOrderItems()
                 .stream()
                 .map(item -> new OrderItemResponseDTO(
                         item.getProduct().getId(),
@@ -206,6 +270,28 @@ public class OrderServiceImpl implements OrderService {
                         item.getSize()
                 ))
                 .toList();
+    }
+
+    private MerchantOrderResponseDTO toMerchantResponse(Order order) {
+        // Very old orders can have no customer attached: show them instead of failing the whole list.
+        User customer = order.getUser();
+        return new MerchantOrderResponseDTO(
+                order.getId(),
+                customer != null ? customer.getName() : "Unknown customer",
+                customer != null ? customer.getEmail() : null,
+                customer != null ? customer.getPhone() : null,
+                customer != null ? customer.getAddress() : null,
+                customer != null ? customer.getCity() : null,
+                customer != null ? customer.getPincode() : null,
+                order.getTotalAmount(),
+                order.getStatus(),
+                toItems(order),
+                order.getOrderDate()
+        );
+    }
+
+    private OrderResponseDTO toResponse(Order order, String email) {
+        List<OrderItemResponseDTO> items = toItems(order);
 
         long orderNumber = orderRepository
                 .countByUserAndIdLessThanEqual(order.getUser(), order.getId());

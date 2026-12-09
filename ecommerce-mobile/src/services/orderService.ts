@@ -40,3 +40,32 @@ export async function cancelOrder(orderId: number) {
   const { data } = await api.put<Order>(`/orders/${orderId}/cancel`);
   return data;
 }
+
+// ---- Merchant side (backend answers 403 for customers) ----
+
+export type MerchantOrder = {
+  orderId: number;
+  customerName: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  shippingAddress: string | null;
+  shippingCity: string | null;
+  shippingPincode: string | null;
+  totalAmount: number;
+  /** PLACED -> SHIPPED -> DELIVERED, or CANCELLED (very old orders can have no status) */
+  status: string | null;
+  items: OrderItem[];
+  orderDate: string | null;
+};
+
+export type FulfilmentStatus = "SHIPPED" | "DELIVERED" | "CANCELLED";
+
+export async function getMerchantOrders() {
+  const { data } = await api.get<MerchantOrder[]>("/orders/merchant");
+  return data;
+}
+
+export async function updateOrderStatus(orderId: number, status: FulfilmentStatus) {
+  const { data } = await api.put<MerchantOrder>(`/orders/merchant/${orderId}/status`, { status });
+  return data;
+}

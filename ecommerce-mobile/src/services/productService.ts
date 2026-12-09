@@ -62,3 +62,21 @@ export async function getBrands() {
   const { data } = await api.get<string[]>("/products/brands");
   return data;
 }
+
+// Merchant-only (the backend answers 403 for customers). PUT replaces every field,
+// so always send the whole product, not just the edited fields.
+export type ProductInput = Partial<Omit<Product, "id">> & Pick<Product, "name" | "price" | "quantity">;
+
+export async function createProduct(input: ProductInput) {
+  const { data } = await api.post<Product>("/products", input);
+  return data;
+}
+
+export async function updateProduct(id: number, input: ProductInput) {
+  const { data } = await api.put<Product>(`/products/${id}`, input);
+  return data;
+}
+
+export async function deleteProduct(id: number) {
+  await api.delete(`/products/${id}`);
+}

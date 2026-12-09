@@ -36,10 +36,10 @@ public class SecurityConfig {
                                 "/api/users/register",
                                 "/product-images/**"
                         ).permitAll()
-
-                        // Anyone can browse products; only merchants can add, change or delete them.
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
                         .requestMatchers("/api/products", "/api/products/**").hasRole("MERCHANT")
+
+                        .requestMatchers("/api/orders/merchant", "/api/orders/merchant/**").hasRole("MERCHANT")
 
                         .anyRequest().authenticated()
                 )

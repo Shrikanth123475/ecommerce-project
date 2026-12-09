@@ -1,6 +1,8 @@
 package com.ecommerce.ecommerce.Controller;
 
+import com.ecommerce.ecommerce.DTO.MerchantOrderResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderDTO;
+import com.ecommerce.ecommerce.DTO.OrderStatusDTO;
 import com.ecommerce.ecommerce.DTO.OrderResponseDTO;
 import com.ecommerce.ecommerce.Service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,19 @@ import java.util.List;
             return orderService.placeOrder(
                     principal.getName()
             );
+        }
+
+        // Merchant only (see SecurityConfig): all customers' orders and the fulfilment steps.
+        @GetMapping("/merchant")
+        public List<MerchantOrderResponseDTO> getAllOrders() {
+            return orderService.getAllOrders();
+        }
+
+        @PutMapping("/merchant/{orderId}/status")
+        public MerchantOrderResponseDTO updateStatus(
+                @PathVariable Long orderId,
+                @RequestBody OrderStatusDTO body) {
+            return orderService.updateStatus(orderId, body.getStatus());
         }
 
         @GetMapping("/{orderId}")

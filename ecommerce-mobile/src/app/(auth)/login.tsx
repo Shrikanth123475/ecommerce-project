@@ -60,13 +60,19 @@ export default function LoginScreen() {
           Create an account
         </Link>
       </View>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Selling on ShopEase? </Text>
+        <Link href="/merchant-login" style={styles.link}>
+          Merchant login
+        </Link>
+      </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
   formError: { color: Brand.error, marginBottom: 12, fontSize: 14 },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 24 },
+  footer: { flexDirection: "row", justifyContent: "center", marginTop: 16 },
   footerText: { color: "#60646C", fontSize: 14 },
   link: { color: Brand.primary, fontWeight: "700", fontSize: 14 },
 });
