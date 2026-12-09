@@ -38,6 +38,10 @@ function RootNavigator() {
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
         />
         <Stack.Screen
+          name="merchant-product"
+          options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
+        />
+        <Stack.Screen
           name="order/[id]"
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
         />

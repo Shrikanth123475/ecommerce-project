@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CartBadge } from "@/components/CartBadge";
 import { Brand } from "@/constants/theme";
+import { useAuth } from "@/context/AuthContext";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -15,18 +16,26 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
   cart: { label: "Cart", icon: "bag-handle-outline", iconActive: "bag-handle" },
   orders: { label: "Orders", icon: "cube-outline", iconActive: "cube" },
   wishlist: { label: "Wishlist", icon: "heart-outline", iconActive: "heart" },
+  merchant: { label: "Products", icon: "storefront-outline", iconActive: "storefront" },
+  "merchant-orders": { label: "Orders", icon: "receipt-outline", iconActive: "receipt" },
   profile: { label: "Profile", icon: "person-outline", iconActive: "person" },
 };
 
 // Floating pill bar: the active tab expands into a lime pill with its label.
+// Sellers get a seller-only app (like Seller Hub / Seller Central): no cart, buyer orders or wishlist.
+const MERCHANT_TABS = ["merchant", "merchant-orders", "profile"];
+
 function FloatingTabBar({ state, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const { isMerchant } = useAuth();
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       <View style={styles.bar}>
         {state.routes.map((route, index) => {
-          const tab = TABS[route.name];
-          if (!tab) return null;
+          const base = TABS[route.name];
+          if (!base || (route.name.startsWith("merchant") && !isMerchant)) return null;
+          if (isMerchant && !MERCHANT_TABS.includes(route.name)) return null;
+          const tab = isMerchant && route.name === "profile" ? { ...base, label: "Account" } : base;
           const focused = state.index === index;
           return (
             <Pressable
@@ -54,6 +63,8 @@ export default function AppTabs() {
       <Tabs.Screen name="cart" />
       <Tabs.Screen name="orders" />
       <Tabs.Screen name="wishlist" />
+      <Tabs.Screen name="merchant" />
+      <Tabs.Screen name="merchant-orders" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

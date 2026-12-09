@@ -4,6 +4,8 @@ import { Brand } from "@/constants/theme";
 
 const STATUS_STYLES: Record<string, { label: string; color: string }> = {
   PLACED: { label: "Placed", color: "#388E3C" },
+  SHIPPED: { label: "Shipped", color: "#1D4ED8" },
+  DELIVERED: { label: "Delivered", color: "#15803D" },
   CANCELLED: { label: "Cancelled", color: Brand.error },
 };
 

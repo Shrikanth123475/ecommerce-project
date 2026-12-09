@@ -41,15 +41,16 @@ function InfoRow({ label, value }: { label: string; value: string | null | undef
 
 export default function Profile() {
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isMerchant } = useAuth();
   const [orderCount, setOrderCount] = useState<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
+      if (isMerchant) return; // sellers have no buyer orders
       getOrders()
         .then((orders) => setOrderCount(orders.length))
         .catch(() => {});
-    }, []),
+    }, [isMerchant]),
   );
 
   const handleLogout = async () => {
@@ -86,13 +87,20 @@ export default function Profile() {
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-        <View style={styles.tiles}>
-          <Tile icon="📦" label={orderCount === null ? "Orders" : `Orders (${orderCount})`} onPress={() => router.navigate("/orders")} />
-          <Tile icon="🛒" label="Cart" onPress={() => router.navigate("/cart")} />
-        </View>
+        {isMerchant ? (
+          <View style={styles.tiles}>
+            <Tile icon="🏬" label="My products" onPress={() => router.navigate("/merchant")} />
+            <Tile icon="➕" label="Add product" onPress={() => router.push("/merchant-product")} />
+          </View>
+        ) : (
+          <View style={styles.tiles}>
+            <Tile icon="📦" label={orderCount === null ? "Orders" : `Orders (${orderCount})`} onPress={() => router.navigate("/orders")} />
+            <Tile icon="🛒" label="Cart" onPress={() => router.navigate("/cart")} />
+          </View>
+        )}
 
         <View style={styles.stack}>
-        {completion < 100 ? (
+        {!isMerchant && completion < 100 ? (
           <Pressable style={styles.card} onPress={() => router.push("/edit-profile")}>
             <View style={styles.rowBetween}>
               <Text style={styles.cardTitle}>Complete your profile</Text>
@@ -118,6 +126,7 @@ export default function Profile() {
           </View>
         </View>
 
+        {!isMerchant ? (
         <View style={styles.card}>
           <View style={styles.rowBetween}>
             <Text style={styles.cardTitle}>Delivery address</Text>
@@ -132,7 +141,15 @@ export default function Profile() {
             <Text style={styles.infoEmpty}>No address saved yet.</Text>
           )}
         </View>
+        ) : null}
 
+        {isMerchant ? (
+        <View style={styles.card}>
+          <MenuRow icon="🏬" label="Manage products" detail="Edit prices, stock and photos" onPress={() => router.navigate("/merchant")} />
+          <View style={styles.divider} />
+          <MenuRow icon="➕" label="Add a new product" onPress={() => router.push("/merchant-product")} />
+        </View>
+        ) : (
         <View style={styles.card}>
           <MenuRow icon="📦" label="My Orders" detail="Track, cancel or view past orders" onPress={() => router.navigate("/orders")} />
           <View style={styles.divider} />
@@ -140,6 +157,7 @@ export default function Profile() {
           <View style={styles.divider} />
           <MenuRow icon="🏠" label="Continue shopping" onPress={() => router.navigate("/home")} />
         </View>
+        )}
         </View>
 
         <Pressable style={styles.logout} onPress={handleLogout}>
