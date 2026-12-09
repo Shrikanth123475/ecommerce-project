@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ItemThumb } from "@/components/ItemThumb";
+import { NotificationBell } from "@/components/NotificationBell";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -211,9 +212,12 @@ export default function MerchantOrdersScreen() {
               Hey, {firstName}
             </Text>
           </Pressable>
-          <Pressable style={[styles.refresh, styles.pointer]} onPress={() => load(true)} accessibilityLabel="Refresh orders">
-            <Ionicons name="refresh" size={20} color="#18181B" />
-          </Pressable>
+          <View style={styles.headerButtons}>
+            <NotificationBell />
+            <Pressable style={[styles.refresh, styles.pointer]} onPress={() => load(true)} accessibilityLabel="Refresh orders">
+              <Ionicons name="refresh" size={20} color="#18181B" />
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.searchRow, { paddingHorizontal: hPad }]}>
@@ -355,6 +359,7 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.accent, alignItems: "center", justifyContent: "center" },
   avatarText: { fontWeight: "800", color: Brand.onAccent },
   greetingText: { fontSize: 15, fontWeight: "700", color: "#18181B", flexShrink: 1 },
+  headerButtons: { flexDirection: "row", alignItems: "center", gap: 8 },
   refresh: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: Brand.border, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
 
   searchRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 },

@@ -12,9 +12,27 @@ export type Seller = {
   status: SellerStatus;
 };
 
+export type AuditEntry = {
+  id: number;
+  createdAt: string | null;
+  /** Email of who did it. */
+  actor: string;
+  /** e.g. PRODUCT_CREATED, ORDER_STATUS_CHANGED, SELLER_APPROVED */
+  action: string;
+  /** PRODUCT, ORDER or SELLER */
+  entityType: string;
+  entityId: number | null;
+  details: string | null;
+};
+
 // Admin only (the backend answers 403 for everyone else).
 export async function getSellers() {
   const { data } = await api.get<Seller[]>("/admin/sellers");
+  return data;
+}
+
+export async function getAuditLog(type?: "PRODUCT" | "ORDER" | "SELLER", limit = 100) {
+  const { data } = await api.get<AuditEntry[]>("/admin/audit", { params: { type: type || undefined, limit } });
   return data;
 }
 

@@ -150,6 +150,8 @@ export default function Profile() {
         {isAdmin ? (
         <View style={styles.card}>
           <MenuRow icon="🛡️" label="Seller approvals" detail="Review applications and manage seller access" onPress={() => router.navigate("/admin")} />
+          <View style={styles.divider} />
+          <MenuRow icon="🕘" label="Activity" detail="Who changed what, and when" onPress={() => router.navigate("/admin-activity")} />
         </View>
         ) : isMerchant ? (
         <View style={styles.card}>

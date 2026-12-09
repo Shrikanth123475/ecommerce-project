@@ -119,6 +119,10 @@ public class CartItemServiceImpl implements CartItemService {
             );
         }
 
+        if (!com.ecommerce.ecommerce.util.Listings.isVisible(cartItem.getProduct())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This product is no longer available");
+        }
+
         int availableStock =
                 cartItem.getProduct().getQuantity();
 

@@ -7,7 +7,9 @@ import com.ecommerce.ecommerce.Entity.Product;
 import com.ecommerce.ecommerce.Entity.User;
 import com.ecommerce.ecommerce.Repository.ProductRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
+import com.ecommerce.ecommerce.Service.AuditService;
 import com.ecommerce.ecommerce.Service.ProductService;
+import com.ecommerce.ecommerce.util.Listings;
 import com.ecommerce.ecommerce.util.ImageUrls;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
 
     @Override
     public ProductDTO createProduct(ProductDTO productDTO, String ownerEmail) {
@@ -52,10 +55,14 @@ public class ProductServiceImpl implements ProductService {
                 .sizeChart(productDTO.getSizeChart())
                 .offers(ImageUrls.join(productDTO.getOffers(), ","))
                 .owner(owner)
+                .active(true)
 
                 .build();
 
         product = productRepository.save(product);
+
+        auditService.log(ownerEmail, "PRODUCT_CREATED", "PRODUCT", product.getId(),
+                product.getName() + " · " + product.getPrice() + " · stock " + product.getQuantity());
 
         return mapToDTO(product);
     }
@@ -65,6 +72,7 @@ public class ProductServiceImpl implements ProductService {
 
         return productRepository.findAll()
                 .stream()
+                .filter(Listings::isVisible)
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
@@ -72,7 +80,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductDTO getProductById(Long id) {
 
+        // A removed product, or one from a seller who is no longer approved, doesn't exist for customers.
         Product product = productRepository.findById(id)
+                .filter(Listings::isVisible)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
@@ -87,10 +97,13 @@ public class ProductServiceImpl implements ProductService {
     ) {
 
         Product product = productRepository.findById(id)
+                .filter(Listings::isActive)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
         requireOwner(product, ownerEmail);
+
+        String changes = describeChanges(product, productDTO);
 
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
@@ -121,6 +134,9 @@ public class ProductServiceImpl implements ProductService {
         product.setOffers(ImageUrls.join(productDTO.getOffers(), ","));
         product = productRepository.save(product);
 
+        auditService.log(ownerEmail, "PRODUCT_UPDATED", "PRODUCT", product.getId(),
+                product.getName() + " · " + changes);
+
         return mapToDTO(product);
     }
 
@@ -128,12 +144,35 @@ public class ProductServiceImpl implements ProductService {
     public void deleteProduct(Long id, String ownerEmail) {
 
         Product product = productRepository.findById(id)
+                .filter(Listings::isActive)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
         requireOwner(product, ownerEmail);
 
-        productRepository.delete(product);
+        // Soft delete: hide it instead of destroying it, so orders and carts that mention it keep working.
+        product.setActive(false);
+        productRepository.save(product);
+
+        auditService.log(ownerEmail, "PRODUCT_DELETED", "PRODUCT", product.getId(), product.getName());
+    }
+
+    // A short human-readable list of what the seller changed, for the activity trail.
+    private String describeChanges(Product old, ProductDTO next) {
+        List<String> parts = new java.util.ArrayList<>();
+        if (next.getName() != null && !next.getName().equals(old.getName())) {
+            parts.add("name \"" + old.getName() + "\" → \"" + next.getName() + "\"");
+        }
+        if (next.getPrice() != null && old.getPrice() != null && next.getPrice().compareTo(old.getPrice()) != 0) {
+            parts.add("price " + old.getPrice().stripTrailingZeros().toPlainString() + " → " + next.getPrice().stripTrailingZeros().toPlainString());
+        }
+        if (next.getMrp() != null && old.getMrp() != null && next.getMrp().compareTo(old.getMrp()) != 0) {
+            parts.add("MRP " + old.getMrp().stripTrailingZeros().toPlainString() + " → " + next.getMrp().stripTrailingZeros().toPlainString());
+        }
+        if (next.getQuantity() != null && !next.getQuantity().equals(old.getQuantity())) {
+            parts.add("stock " + old.getQuantity() + " → " + next.getQuantity());
+        }
+        return parts.isEmpty() ? "details updated" : String.join(", ", parts);
     }
 
     @Override
@@ -141,6 +180,7 @@ public class ProductServiceImpl implements ProductService {
 
         return productRepository.findByOwnerEmailOrderByIdAsc(ownerEmail)
                 .stream()
+                .filter(Listings::isActive)
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
@@ -182,6 +222,8 @@ public class ProductServiceImpl implements ProductService {
 
         List<Product> filteredProducts =
                 products.stream()
+
+                        .filter(Listings::isVisible)
 
                         .filter(product ->
                                 category == null ||

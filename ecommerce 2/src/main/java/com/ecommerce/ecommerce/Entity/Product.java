@@ -53,4 +53,9 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
+
+    // Soft delete: a removed product is hidden, not destroyed, so orders and carts that mention it keep working.
+    // Empty (older rows) counts as active.
+    @Column(columnDefinition = "boolean default true")
+    private Boolean active;
 }

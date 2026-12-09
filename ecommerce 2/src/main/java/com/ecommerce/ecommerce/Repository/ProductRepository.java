@@ -12,14 +12,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
        SELECT DISTINCT p.category
        FROM Product p
-       WHERE p.category IS NOT NULL
+       WHERE p.category IS NOT NULL AND (p.active IS NULL OR p.active = true)
        """)
     List<String> findAllCategories();
 
     @Query("""
        SELECT DISTINCT p.brand
        FROM Product p
-       WHERE p.brand IS NOT NULL
+       WHERE p.brand IS NOT NULL AND (p.active IS NULL OR p.active = true)
        """)
     List<String> findAllBrands();
     // Products owned by the merchant with this email.
