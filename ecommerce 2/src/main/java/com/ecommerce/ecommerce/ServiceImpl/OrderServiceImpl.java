@@ -310,20 +310,22 @@ public class OrderServiceImpl implements OrderService {
                 "Order #" + orderId + ": " + current + " → " + shipment.getStatus());
 
         // Tell the customer what happened to their items.
+        // The customer knows their own order number (#15), not the shop-wide id (#40), so use that in the text.
+        long customerOrderNo = orderRepository.countByUserAndIdLessThanEqual(order.getUser(), order.getId());
         String store = sellerLabel(shipment.getSeller());
         String title;
         String message;
         switch (shipment.getStatus()) {
             case "SHIPPED" -> {
-                title = "Order #" + orderId + " shipped";
+                title = "Order #" + customerOrderNo + " shipped";
                 message = store + " has shipped your items.";
             }
             case "DELIVERED" -> {
-                title = "Order #" + orderId + " delivered";
+                title = "Order #" + customerOrderNo + " delivered";
                 message = store + " marked your items as delivered.";
             }
             default -> {
-                title = "Order #" + orderId + " cancelled by seller";
+                title = "Order #" + customerOrderNo + " cancelled by seller";
                 message = store + " cancelled their part of your order. The items were not charged.";
             }
         }
