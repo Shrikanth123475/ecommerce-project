@@ -10,4 +10,14 @@ if [ -n "$PID" ]; then
   exit 0
 fi
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
-exec "ecommerce 2/mvnw" -f "ecommerce 2/pom.xml" spring-boot:run "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:$PWD/data/ecommerce_db"
+"ecommerce 2/mvnw" -f "ecommerce 2/pom.xml" spring-boot:run "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:$PWD/data/ecommerce_db" 2>&1 |
+  awk '{ print; fflush() }
+       /Started EcommerceApplication/ {
+         print ""
+         print "=============================================="
+         print "  BACKEND READY  ->  http://localhost:8080"
+         print "  (Ctrl+C to stop)"
+         print "=============================================="
+         print ""
+         fflush()
+       }'
