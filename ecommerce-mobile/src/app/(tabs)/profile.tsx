@@ -8,19 +8,17 @@ import { useAuth } from "@/context/AuthContext";
 import { getOrders } from "@/services/orderService";
 import { confirmAction } from "@/utils/confirm";
 
-function Tile({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function Tile({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable style={styles.tile} onPress={onPress}>
-      <Text style={styles.tileIcon}>{icon}</Text>
       <Text style={styles.tileLabel}>{label}</Text>
     </Pressable>
   );
 }
 
-function MenuRow({ icon, label, detail, onPress }: { icon: string; label: string; detail?: string; onPress: () => void }) {
+function MenuRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
   return (
     <Pressable style={styles.menuRow} onPress={onPress}>
-      <Text style={styles.menuIcon}>{icon}</Text>
       <View style={styles.menuText}>
         <Text style={styles.menuLabel}>{label}</Text>
         {detail ? <Text style={styles.menuDetail}>{detail}</Text> : null}
@@ -89,17 +87,17 @@ export default function Profile() {
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
         {isAdmin ? (
           <View style={styles.tiles}>
-            <Tile icon="🛡️" label="Seller approvals" onPress={() => router.navigate("/admin")} />
+            <Tile label="Seller approvals" onPress={() => router.navigate("/admin")} />
           </View>
         ) : isMerchant ? (
           <View style={styles.tiles}>
-            <Tile icon="🏬" label="My products" onPress={() => router.navigate("/merchant")} />
-            <Tile icon="➕" label="Add product" onPress={() => router.push("/merchant-product")} />
+            <Tile label="My products" onPress={() => router.navigate("/merchant")} />
+            <Tile label="Add product" onPress={() => router.push("/merchant-product")} />
           </View>
         ) : (
           <View style={styles.tiles}>
-            <Tile icon="📦" label={orderCount === null ? "Orders" : `Orders (${orderCount})`} onPress={() => router.navigate("/orders")} />
-            <Tile icon="🛒" label="Cart" onPress={() => router.navigate("/cart")} />
+            <Tile label={orderCount === null ? "Orders" : `Orders (${orderCount})`} onPress={() => router.navigate("/orders")} />
+            <Tile label="Cart" onPress={() => router.navigate("/cart")} />
           </View>
         )}
 
@@ -149,25 +147,25 @@ export default function Profile() {
 
         {isAdmin ? (
         <View style={styles.card}>
-          <MenuRow icon="🛡️" label="Seller approvals" detail="Review applications and manage seller access" onPress={() => router.navigate("/admin")} />
+          <MenuRow label="Seller approvals" detail="Review applications and manage seller access" onPress={() => router.navigate("/admin")} />
           <View style={styles.divider} />
-          <MenuRow icon="🕘" label="Activity" detail="Who changed what, and when" onPress={() => router.navigate("/admin-activity")} />
+          <MenuRow label="Activity" detail="Who changed what, and when" onPress={() => router.navigate("/admin-activity")} />
         </View>
         ) : isMerchant ? (
         <View style={styles.card}>
-          <MenuRow icon="🏬" label="Manage products" detail="Edit prices, stock and photos" onPress={() => router.navigate("/merchant")} />
+          <MenuRow label="Manage products" detail="Edit prices, stock and photos" onPress={() => router.navigate("/merchant")} />
           <View style={styles.divider} />
-          <MenuRow icon="➕" label="Add a new product" onPress={() => router.push("/merchant-product")} />
+          <MenuRow label="Add a new product" onPress={() => router.push("/merchant-product")} />
         </View>
         ) : (
         <View style={styles.card}>
-          <MenuRow icon="📦" label="My Orders" detail="Track, cancel or view past orders" onPress={() => router.navigate("/orders")} />
+          <MenuRow label="My Orders" detail="Track, cancel or view past orders" onPress={() => router.navigate("/orders")} />
           <View style={styles.divider} />
-          <MenuRow icon="🛒" label="My Cart" detail="Items waiting for checkout" onPress={() => router.navigate("/cart")} />
+          <MenuRow label="My Cart" detail="Items waiting for checkout" onPress={() => router.navigate("/cart")} />
           <View style={styles.divider} />
-          <MenuRow icon="📍" label="My addresses" detail="Add or change where your orders are delivered" onPress={() => router.push("/addresses")} />
+          <MenuRow label="My addresses" detail="Add or change where your orders are delivered" onPress={() => router.push("/addresses")} />
           <View style={styles.divider} />
-          <MenuRow icon="🏠" label="Continue shopping" onPress={() => router.navigate("/home")} />
+          <MenuRow label="Continue shopping" onPress={() => router.navigate("/home")} />
         </View>
         )}
         </View>
@@ -215,7 +213,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  tileIcon: { fontSize: 22 },
   tileLabel: { fontSize: 12, fontWeight: "600", color: "#212121" },
   card: { backgroundColor: "#fff", marginHorizontal: 12, borderRadius: 8, padding: 14, gap: 12 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -232,7 +229,6 @@ const styles = StyleSheet.create({
   infoEmpty: { color: "#9AA0AA", fontSize: 14 },
   addressText: { fontSize: 14, color: "#60646C", lineHeight: 20 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
-  menuIcon: { fontSize: 20 },
   menuText: { flex: 1 },
   menuLabel: { fontSize: 15, color: "#212121" },
   menuDetail: { fontSize: 12, color: "#878787", marginTop: 1 },

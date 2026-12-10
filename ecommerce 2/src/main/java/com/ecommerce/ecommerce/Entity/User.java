@@ -35,10 +35,9 @@ public class User {
     private String city;
     private String pincode;
 
-    // "MERCHANT" can manage products, "ADMIN" approves sellers; anything else (including null) is a customer.
+  
     private String role;
 
-    // Sellers only: the shop name shown to the admin, and PENDING / APPROVED / REJECTED (see SellerStatus).
     private String storeName;
     private String sellerStatus;
 
