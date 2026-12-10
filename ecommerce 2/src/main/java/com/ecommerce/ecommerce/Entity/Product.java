@@ -50,6 +50,7 @@ public class Product {
 
     // The merchant who owns this product. Only the owner may edit or delete it.
     // Never sent to clients (ProductDTO has no owner field).
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
