@@ -7,7 +7,8 @@ import java.util.List;
 
 public interface OrderService {
 
-    OrderResponseDTO placeOrder(String email);
+    /** addressId = a saved address of this customer; null = use the default one. */
+    OrderResponseDTO placeOrder(String email, Long addressId);
 
     OrderResponseDTO getOrderById(
             Long orderId,

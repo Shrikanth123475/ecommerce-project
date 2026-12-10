@@ -33,6 +33,20 @@ public class Order {
 
     private LocalDateTime orderDate;
 
+    // Where this order is delivered: a copy of the chosen address taken when the order was placed, so
+    // editing or deleting a saved address later never changes an order that already exists.
+    // Orders from before address books have none (they fall back to the customer's profile).
+    @Column(length = 100)
+    private String shipName;
+    @Column(length = 15)
+    private String shipPhone;
+    @Column(length = 500)
+    private String shipAddress;
+    @Column(length = 100)
+    private String shipCity;
+    @Column(length = 10)
+    private String shipPincode;
+
     // One per seller involved in this order (see Shipment). Order.status is derived from them.
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<Shipment> shipments;

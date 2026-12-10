@@ -23,4 +23,6 @@ public class OrderResponseDTO {
     private LocalDateTime orderDate;
     // One entry per seller involved, so the customer can see who has shipped what.
     private List<ShipmentSummaryDTO> shipments;
+    // Where it is delivered (the address chosen at checkout).
+    private DeliveryAddressDTO deliveryAddress;
 }

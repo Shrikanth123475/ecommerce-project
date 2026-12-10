@@ -165,6 +165,8 @@ export default function Profile() {
           <View style={styles.divider} />
           <MenuRow icon="🛒" label="My Cart" detail="Items waiting for checkout" onPress={() => router.navigate("/cart")} />
           <View style={styles.divider} />
+          <MenuRow icon="📍" label="My addresses" detail="Add or change where your orders are delivered" onPress={() => router.push("/addresses")} />
+          <View style={styles.divider} />
           <MenuRow icon="🏠" label="Continue shopping" onPress={() => router.navigate("/home")} />
         </View>
         )}

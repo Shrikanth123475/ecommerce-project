@@ -292,6 +292,9 @@ function OrderCard({
           <Text style={styles.customerName} numberOfLines={1}>
             {order.customerName}
           </Text>
+          {order.shippingName && order.shippingName !== order.customerName ? (
+            <Text style={styles.customerLine}>Deliver to: {order.shippingName}</Text>
+          ) : null}
           {order.customerPhone ? <Text style={styles.customerLine}>+91 {order.customerPhone}</Text> : null}
           {order.shippingAddress ? (
             <Text style={styles.customerLine} numberOfLines={2}>

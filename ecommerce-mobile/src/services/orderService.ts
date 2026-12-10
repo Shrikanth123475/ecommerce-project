@@ -10,6 +10,15 @@ export type OrderItem = {
   size: string | null;
 };
 
+/** Where an order is delivered: a copy saved when it was placed. */
+export type DeliveryAddress = {
+  name: string | null;
+  phone: string | null;
+  address: string | null;
+  city: string | null;
+  pincode: string | null;
+};
+
 export type Order = {
   orderId: number;
   /** 1, 2, 3... counted per user. orderId is the global database id used in URLs. */
@@ -21,10 +30,12 @@ export type Order = {
   orderDate: string | null;
   /** One entry per seller involved, so the customer can see who has shipped what. */
   shipments?: { sellerName: string; status: string | null; itemCount: number }[];
+  deliveryAddress?: DeliveryAddress | null;
 };
 
-export async function placeOrder() {
-  const { data } = await api.post<Order>("/orders/place");
+/** addressId = one of the customer's saved addresses; leave out to use their default. */
+export async function placeOrder(addressId?: number) {
+  const { data } = await api.post<Order>("/orders/place", addressId ? { addressId } : undefined);
   return data;
 }
 
@@ -50,6 +61,8 @@ export type MerchantOrder = {
   customerName: string;
   customerEmail: string | null;
   customerPhone: string | null;
+  /** Who receives the parcel (can differ from the customer who ordered). */
+  shippingName?: string | null;
   shippingAddress: string | null;
   shippingCity: string | null;
   shippingPincode: string | null;

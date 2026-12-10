@@ -6,7 +6,6 @@ import { ItemThumb } from "@/components/ItemThumb";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Brand } from "@/constants/theme";
-import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { getErrorMessage } from "@/services/api";
 import { cancelOrder, getOrder, type Order } from "@/services/orderService";
@@ -16,7 +15,6 @@ import { PAGE_MAX_WIDTH } from "@/hooks/use-responsive";
 
 export default function OrderDetails() {
   const router = useRouter();
-  const { user } = useAuth();
   const toast = useToast();
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const [order, setOrder] = useState<Order | null>(null);
@@ -153,11 +151,16 @@ export default function OrderDetails() {
         </View>
       </View>
 
-      {user?.address ? (
+      {order.deliveryAddress?.address ? (
         <View style={styles.card}>
           <Text style={styles.heading}>Delivery address</Text>
-          <Text style={styles.label}>{user.name}</Text>
-          <Text style={styles.muted}>{user.address}</Text>
+          <Text style={styles.label}>
+            {order.deliveryAddress.name}
+            {order.deliveryAddress.phone ? `  ·  +91 ${order.deliveryAddress.phone}` : ""}
+          </Text>
+          <Text style={styles.muted}>
+            {[order.deliveryAddress.address, [order.deliveryAddress.city, order.deliveryAddress.pincode].filter(Boolean).join(" - ")].filter(Boolean).join(", ")}
+          </Text>
         </View>
       ) : null}
 

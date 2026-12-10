@@ -11,7 +11,7 @@ import { PAGE_MAX_WIDTH } from "@/hooks/use-responsive";
 
 const GENDERS = ["Male", "Female", "Other"];
 
-type Errors = Partial<Record<"name" | "phone" | "dateOfBirth" | "pincode", string>>;
+type Errors = Partial<Record<"name" | "phone" | "dateOfBirth", string>>;
 
 export default function EditProfile() {
   const router = useRouter();
@@ -21,9 +21,6 @@ export default function EditProfile() {
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [gender, setGender] = useState(user?.gender ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth ?? "");
-  const [address, setAddress] = useState(user?.address ?? "");
-  const [city, setCity] = useState(user?.city ?? "");
-  const [pincode, setPincode] = useState(user?.pincode ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -38,7 +35,6 @@ export default function EditProfile() {
         next.dateOfBirth = "Use the format YYYY-MM-DD (e.g. 1998-04-23)";
       }
     }
-    if (pincode.trim() && !/^\d{6}$/.test(pincode.trim())) next.pincode = "Enter a valid 6-digit PIN code";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -53,9 +49,10 @@ export default function EditProfile() {
         phone: phone.trim(),
         gender,
         dateOfBirth: dateOfBirth.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        pincode: pincode.trim(),
+        // Delivery addresses are managed in "My addresses"; these keep what the profile already has.
+        address: user?.address ?? "",
+        city: user?.city ?? "",
+        pincode: user?.pincode ?? "",
       });
       router.back();
     } catch (e) {
@@ -115,26 +112,11 @@ export default function EditProfile() {
           />
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.section}>Delivery address</Text>
-          <TextField
-            label="Address"
-            value={address}
-            onChangeText={setAddress}
-            autoCapitalize="sentences"
-            multiline
-            placeholder="House no, building, street, area"
-          />
-          <TextField label="City" value={city} onChangeText={setCity} autoCapitalize="words" />
-          <TextField
-            label="PIN code"
-            value={pincode}
-            onChangeText={setPincode}
-            keyboardType="number-pad"
-            maxLength={6}
-            error={errors.pincode}
-          />
-        </View>
+        <Pressable style={styles.card} onPress={() => router.push("/addresses")}>
+          <Text style={styles.section}>Delivery addresses</Text>
+          <Text style={styles.value}>Add or change where your orders are delivered</Text>
+          <Text style={styles.link}>Manage addresses  ›</Text>
+        </Pressable>
 
         {formError ? <Text style={styles.formError}>{formError}</Text> : null}
         <View style={styles.buttons}>
@@ -157,6 +139,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 15, fontWeight: "700", color: "#212121", marginBottom: 14 },
   label: { fontSize: 13, color: "#60646C", marginBottom: 6, fontWeight: "600" },
   value: { fontSize: 15, color: "#212121" },
+  link: { fontSize: 14, fontWeight: "700", color: Brand.primary, marginTop: 8 },
   hint: { fontSize: 12, color: "#878787", marginTop: 2 },
   readOnly: { marginBottom: 16 },
   chips: { flexDirection: "row", gap: 10, marginBottom: 16 },

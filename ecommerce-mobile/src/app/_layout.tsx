@@ -3,6 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
 import { Brand } from "@/constants/theme";
+import { AddressProvider } from "@/context/AddressContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { DialogProvider } from "@/context/DialogContext";
@@ -39,6 +40,14 @@ function RootNavigator() {
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary }}
         />
         <Stack.Screen
+          name="addresses"
+          options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary, title: "My addresses" }}
+        />
+        <Stack.Screen
+          name="address-form"
+          options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary, title: "Address" }}
+        />
+        <Stack.Screen
           name="notifications"
           options={{ headerShown: true, headerBackTitle: "Back", headerTintColor: Brand.primary, title: "Notifications" }}
         />
@@ -66,7 +75,9 @@ export default function RootLayout() {
           <NotificationProvider>
             <CartProvider>
               <WishlistProvider>
-                <RootNavigator />
+                <AddressProvider>
+                  <RootNavigator />
+                </AddressProvider>
               </WishlistProvider>
             </CartProvider>
           </NotificationProvider>

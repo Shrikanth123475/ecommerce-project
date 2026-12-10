@@ -4,8 +4,10 @@ import com.ecommerce.ecommerce.DTO.AuthResponseDTO;
 import com.ecommerce.ecommerce.DTO.LoginDTO;
 import com.ecommerce.ecommerce.DTO.UserDTO;
 import com.ecommerce.ecommerce.DTO.UserResponseDTO;
+import com.ecommerce.ecommerce.Entity.Address;
 import com.ecommerce.ecommerce.Entity.Cart;
 import com.ecommerce.ecommerce.Entity.User;
+import com.ecommerce.ecommerce.Repository.AddressRepository;
 import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.UserRepository;
 import com.ecommerce.ecommerce.Service.AuditService;
@@ -24,19 +26,22 @@ private final CartRepository cartRepository;
 private final JwtService jwtService;
 private final PasswordEncoder passwordEncoder;
 private final AuditService auditService;
+private final AddressRepository addressRepository;
 
 public UserServiceImpl (
         UserRepository userRepository,
         CartRepository cartRepository,
         JwtService jwtService,
         PasswordEncoder passwordEncoder,
-        AuditService auditService
+        AuditService auditService,
+        AddressRepository addressRepository
 ){
     this.userRepository=userRepository;
     this.cartRepository=cartRepository;
     this.jwtService=jwtService;
     this.passwordEncoder=passwordEncoder;
     this.auditService=auditService;
+    this.addressRepository=addressRepository;
 
 }
 
@@ -101,6 +106,21 @@ private User createUser(UserDTO userDTO, String role, String sellerStatus, Strin
     cart.setUser(savedUser);
     savedUser.setCart(cart);
     cartRepository.save(cart);
+
+    // A customer who gives an address when signing up starts with it saved as their default.
+    if (role == null && userDTO.getAddress() != null && !userDTO.getAddress().isBlank()) {
+        Address address = new Address();
+        address.setUser(savedUser);
+        address.setLabel("Home");
+        address.setFullName(savedUser.getName());
+        address.setPhone(userDTO.getPhone());
+        address.setLine(userDTO.getAddress().trim());
+        address.setCity(userDTO.getCity());
+        address.setPincode(userDTO.getPincode());
+        address.setDefaultAddress(true);
+        address.setCreatedAt(java.time.LocalDateTime.now());
+        addressRepository.save(address);
+    }
     return savedUser;
 }
 

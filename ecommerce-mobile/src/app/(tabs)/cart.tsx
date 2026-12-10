@@ -7,7 +7,6 @@ import { ItemThumb } from "@/components/ItemThumb";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { Brand } from "@/constants/theme";
-import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { getErrorMessage, isStockError } from "@/services/api";
 import {
@@ -20,6 +19,7 @@ import {
   type Cart,
   type CartItem,
 } from "@/services/cartService";
+import { useAddresses } from "@/context/AddressContext";
 import { useCart } from "@/context/CartContext";
 import { placeOrder } from "@/services/orderService";
 import { showAlert, showSuccess } from "@/utils/confirm";
@@ -28,7 +28,7 @@ import { useResponsive } from "@/hooks/use-responsive";
 
 export default function CartScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { selected: address, refresh: refreshAddresses } = useAddresses();
   const toast = useToast();
   const { setCount: setCartBadge } = useCart();
   const [cart, setCart] = useState<Cart | null>(null);
@@ -62,7 +62,8 @@ export default function CartScreen() {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
+      refreshAddresses(); // picks up anything added or changed on the addresses screen
+    }, [load, refreshAddresses]),
   );
 
   const change = async (item: CartItem, action: (id: number) => Promise<void>, removes = false) => {
@@ -84,10 +85,23 @@ export default function CartScreen() {
   };
 
   const handlePlaceOrder = async () => {
+    // An order needs somewhere to go: ask for an address first.
+    if (!address) {
+      toast.show("Add a delivery address to place your order.", "info");
+      router.push({ pathname: "/address-form", params: { select: "1" } });
+      return;
+    }
+    // Always confirm where this order is going before it is placed.
+    const where = `${address.fullName}${address.phone ? ` · +91 ${address.phone}` : ""}\n${address.line}, ${address.city} - ${address.pincode}`;
+    const deliverHere = await showSuccess("Deliver to this address?", where, "Deliver here", "Change address");
+    if (!deliverHere) {
+      router.push({ pathname: "/addresses", params: { select: "1" } });
+      return;
+    }
     setPlacing(true);
     setError(null);
     try {
-      const order = await placeOrder();
+      const order = await placeOrder(address.id);
       setCart((current) => (current ? { ...current, items: [] } : current));
       setPlacing(false);
       const keepShopping = await showSuccess(
@@ -174,11 +188,28 @@ export default function CartScreen() {
             ListHeaderComponent={
               items.length ? (
                 <View style={styles.address}>
-                  <Text style={styles.addressLabel}>Deliver to</Text>
-                  <Text style={styles.addressText}>
-                    {user?.name}
-                    {user?.address ? `, ${user.address}` : " (no address saved)"}
-                  </Text>
+                  <View style={styles.addressHead}>
+                    <Text style={styles.addressLabel}>Deliver to</Text>
+                    <Pressable
+                      onPress={() => router.push({ pathname: address ? "/addresses" : "/address-form", params: { select: "1" } })}
+                      hitSlop={8}
+                    >
+                      <Text style={styles.addressChange}>{address ? "CHANGE" : "ADD ADDRESS"}</Text>
+                    </Pressable>
+                  </View>
+                  {address ? (
+                    <>
+                      <Text style={styles.addressName}>
+                        {address.fullName} <Text style={styles.addressTag}>{address.label}</Text>
+                      </Text>
+                      <Text style={styles.addressText}>
+                        {address.line}, {address.city} - {address.pincode}
+                      </Text>
+                      {address.phone ? <Text style={styles.addressText}>+91 {address.phone}</Text> : null}
+                    </>
+                  ) : (
+                    <Text style={styles.addressText}>No delivery address yet. Add one to place your order.</Text>
+                  )}
                 </View>
               ) : undefined
             }
@@ -301,8 +332,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 18, fontWeight: "700", color: "#212121" },
   address: { backgroundColor: "#fff", borderRadius: 8, padding: 12 },
-  addressLabel: { fontSize: 12, color: "#878787", marginBottom: 2 },
-  addressText: { fontSize: 14, color: "#212121" },
+  addressHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  addressLabel: { fontSize: 12, color: "#878787" },
+  addressChange: { fontSize: 13, fontWeight: "800", color: Brand.primary },
+  addressName: { fontSize: 14, fontWeight: "700", color: "#212121" },
+  addressTag: { fontSize: 11, fontWeight: "700", color: "#60646C" },
+  addressText: { fontSize: 14, color: "#212121", lineHeight: 20 },
   card: { backgroundColor: "#fff", borderRadius: 8, padding: 12, gap: 12 },
   row: { flexDirection: "row", gap: 12 },
   info: { flex: 1, gap: 6 },

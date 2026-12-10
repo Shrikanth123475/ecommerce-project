@@ -8,6 +8,9 @@ import com.ecommerce.ecommerce.DTO.MerchantOrderResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderItemResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderResponseDTO;
 import com.ecommerce.ecommerce.Entity.*;
+import com.ecommerce.ecommerce.DTO.DeliveryAddressDTO;
+import com.ecommerce.ecommerce.Entity.Address;
+import com.ecommerce.ecommerce.Repository.AddressRepository;
 import com.ecommerce.ecommerce.Repository.CartItemRepository;
 import com.ecommerce.ecommerce.Repository.CartRepository;
 import com.ecommerce.ecommerce.Repository.OrderRepository;
@@ -42,6 +45,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final ShipmentRepository shipmentRepository;
+    private final AddressRepository addressRepository;
     private final AuditService auditService;
     private final NotificationService notificationService;
     private final EntityManager entityManager;
@@ -49,7 +53,7 @@ public class OrderServiceImpl implements OrderService {
     // One transaction: if any item fails, nothing (stock, order, cart) is changed.
     @Transactional
     @Override
-    public OrderResponseDTO placeOrder(String email) {
+    public OrderResponseDTO placeOrder(String email, Long addressId) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -63,10 +67,18 @@ public class OrderServiceImpl implements OrderService {
         }
 
 
+        // Decide where it goes before touching any stock: a missing address must not cost anyone a unit.
+        DeliveryAddressDTO destination = resolveDestination(user, addressId);
+
         Order order = new Order();
         order.setUser(user);
         order.setStatus("PLACED");
         order.setOrderDate(LocalDateTime.now());
+        order.setShipName(destination.name());
+        order.setShipPhone(destination.phone());
+        order.setShipAddress(destination.address());
+        order.setShipCity(destination.city());
+        order.setShipPincode(destination.pincode());
 
         // Lock every product row until commit, so two buyers can't both take the last unit.
         cart.getCartItems().stream()
@@ -334,6 +346,30 @@ public class OrderServiceImpl implements OrderService {
         return toMerchantResponse(shipment);
     }
 
+    /** The address picked at checkout, or the default saved one, or (older accounts) the profile address. */
+    private DeliveryAddressDTO resolveDestination(User user, Long addressId) {
+        Address chosen = addressId != null
+                ? addressRepository.findByIdAndUser(addressId, user).orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.BAD_REQUEST, "That delivery address isn't available. Please choose another."))
+                : addressRepository.findFirstByUserAndDefaultAddressTrue(user).orElse(null);
+        if (chosen != null) {
+            return new DeliveryAddressDTO(chosen.getFullName(), chosen.getPhone(), chosen.getLine(), chosen.getCity(), chosen.getPincode());
+        }
+        if (user.getAddress() == null || user.getAddress().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please add a delivery address before placing your order.");
+        }
+        return new DeliveryAddressDTO(user.getName(), user.getPhone(), user.getAddress(), user.getCity(), user.getPincode());
+    }
+
+    private DeliveryAddressDTO deliveryOf(Order order) {
+        if (order.getShipAddress() != null) {
+            return new DeliveryAddressDTO(order.getShipName(), order.getShipPhone(), order.getShipAddress(), order.getShipCity(), order.getShipPincode());
+        }
+        User u = order.getUser();
+        return u == null || u.getAddress() == null ? null
+                : new DeliveryAddressDTO(u.getName(), u.getPhone(), u.getAddress(), u.getCity(), u.getPincode());
+    }
+
     private String sellerLabel(User seller) {
         if (seller == null) {
             return "The seller";
@@ -417,15 +453,17 @@ public class OrderServiceImpl implements OrderService {
                 order.getId(),
                 customer != null ? customer.getName() : "Unknown customer",
                 customer != null ? customer.getEmail() : null,
-                customer != null ? customer.getPhone() : null,
-                customer != null ? customer.getAddress() : null,
-                customer != null ? customer.getCity() : null,
-                customer != null ? customer.getPincode() : null,
+                // The address chosen for this order; orders from before address books use the profile.
+                order.getShipAddress() != null ? order.getShipPhone() : (customer != null ? customer.getPhone() : null),
+                order.getShipAddress() != null ? order.getShipAddress() : (customer != null ? customer.getAddress() : null),
+                order.getShipAddress() != null ? order.getShipCity() : (customer != null ? customer.getCity() : null),
+                order.getShipAddress() != null ? order.getShipPincode() : (customer != null ? customer.getPincode() : null),
                 // Old orders that have no items keep the total they were saved with.
                 items.isEmpty() ? order.getTotalAmount() : total,
                 shipment.getStatus(),
                 items,
-                order.getOrderDate()
+                order.getOrderDate(),
+                order.getShipAddress() != null ? order.getShipName() : (customer != null ? customer.getName() : null)
         );
     }
 
@@ -453,7 +491,8 @@ public class OrderServiceImpl implements OrderService {
                 order.getStatus(),
                 items,
                 order.getOrderDate(),
-                shipments
+                shipments,
+                deliveryOf(order)
         );
     }
 }

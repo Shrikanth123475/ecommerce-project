@@ -2,6 +2,7 @@ package com.ecommerce.ecommerce.Controller;
 
 import com.ecommerce.ecommerce.DTO.MerchantOrderResponseDTO;
 import com.ecommerce.ecommerce.DTO.OrderDTO;
+import com.ecommerce.ecommerce.DTO.PlaceOrderDTO;
 import com.ecommerce.ecommerce.DTO.OrderStatusDTO;
 import com.ecommerce.ecommerce.DTO.OrderResponseDTO;
 import com.ecommerce.ecommerce.Service.OrderService;
@@ -22,10 +23,12 @@ import java.util.List;
 
         @PostMapping("/place")
         public OrderResponseDTO placeOrder(
+                @RequestBody(required = false) PlaceOrderDTO body,
                 Principal principal) {
 
             return orderService.placeOrder(
-                    principal.getName()
+                    principal.getName(),
+                    body == null ? null : body.addressId()
             );
         }
 

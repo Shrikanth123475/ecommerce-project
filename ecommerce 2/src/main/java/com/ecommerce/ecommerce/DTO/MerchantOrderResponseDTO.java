@@ -26,4 +26,6 @@ public class MerchantOrderResponseDTO {
     private String status;
     private List<OrderItemResponseDTO> items;
     private LocalDateTime orderDate;
+    // Who receives the parcel (may differ from the customer who ordered).
+    private String shippingName;
 }
