@@ -68,6 +68,9 @@ public UserServiceImpl (
 
 // Shared by customer and seller sign-up: checks, password hashing, the account and its cart.
 private User createUser(UserDTO userDTO, String role, String sellerStatus, String storeName) {
+    if (isBlank(userDTO.getEmail())) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+    }
     if(userRepository.existsByEmail(userDTO.getEmail())){
         throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -85,7 +88,7 @@ private User createUser(UserDTO userDTO, String role, String sellerStatus, Strin
     User user = new User();
 
     user.setName(userDTO.getName());
-    user.setEmail(userDTO.getEmail());
+    user.setEmail(userDTO.getEmail().trim().toLowerCase());
     user.setPassword(passwordEncoder.encode(password));
     user.setAddress(userDTO.getAddress());
     user.setRole(role);
@@ -108,18 +111,14 @@ private static boolean isBlank(String value) {
     public AuthResponseDTO login (LoginDTO loginDTO){
 
 
-    User user = userRepository.findByEmail(
-            loginDTO.getEmail()
-    ).orElseThrow(() ->
-            new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid email or password"
-            )
-    );
+    // Older data can hold two accounts that differ only by email case: sign in to the one whose password matches.
+    String rawPassword = loginDTO.getPassword();
+    User user = (rawPassword == null || loginDTO.getEmail() == null) ? null
+            : userRepository.findAllByEmailIgnoreCase(loginDTO.getEmail()).stream()
+                .filter(u -> passwordEncoder.matches(rawPassword, u.getPassword()))
+                .findFirst().orElse(null);
 
-    if (loginDTO.getPassword() == null
-            || !passwordEncoder.matches(loginDTO.getPassword(), user.getPassword())) {
-
+    if (user == null) {
         throw new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED,
                 "Invalid email or password"
