@@ -1,9 +1,11 @@
 package com.ecommerce.ecommerce.Controller;
 
+import com.ecommerce.ecommerce.DTO.AnalyticsDTO;
 import com.ecommerce.ecommerce.DTO.AuditLogDTO;
 import com.ecommerce.ecommerce.DTO.SellerDTO;
 import com.ecommerce.ecommerce.DTO.SellerStatusDTO;
 import com.ecommerce.ecommerce.Service.AdminService;
+import com.ecommerce.ecommerce.ServiceImpl.AnalyticsServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +19,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AnalyticsServiceImpl analyticsService;
 
     @GetMapping("/sellers")
     public List<SellerDTO> getSellers() {
@@ -37,5 +40,11 @@ public class AdminController {
             @RequestParam(required = false) String type,
             @RequestParam(defaultValue = "100") int limit) {
         return adminService.getAuditLog(type, limit);
+    }
+
+    // Dashboard numbers for the last ?days= days (7 to 365, default 30), plus monthly trends.
+    @GetMapping("/analytics")
+    public AnalyticsDTO getAnalytics(@RequestParam(defaultValue = "30") int days) {
+        return analyticsService.build(days);
     }
 }

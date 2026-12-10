@@ -17,6 +17,7 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
   orders: { label: "Orders", icon: "cube-outline", iconActive: "cube" },
   wishlist: { label: "Wishlist", icon: "heart-outline", iconActive: "heart" },
   merchant: { label: "Products", icon: "storefront-outline", iconActive: "storefront" },
+  "admin-analytics": { label: "Analytics", icon: "stats-chart-outline", iconActive: "stats-chart" },
   "admin-activity": { label: "Activity", icon: "time-outline", iconActive: "time" },
   admin: { label: "Sellers", icon: "shield-checkmark-outline", iconActive: "shield-checkmark" },
   "merchant-orders": { label: "Orders", icon: "receipt-outline", iconActive: "receipt" },
@@ -26,8 +27,8 @@ const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName
 // Floating pill bar: the active tab expands into a lime pill with its label.
 // Sellers get a seller-only app (like Seller Hub / Seller Central): no cart, buyer orders or wishlist.
 const MERCHANT_TABS = ["merchant", "merchant-orders", "profile"];
-// Admins only review seller applications.
-const ADMIN_TABS = ["admin", "admin-activity", "profile"];
+// Admins: the analytics dashboard, seller applications and the activity trail.
+const ADMIN_TABS = ["admin-analytics", "admin", "admin-activity", "profile"];
 const CUSTOMER_TABS = ["home", "cart", "orders", "wishlist", "profile"];
 
 function FloatingTabBar({ state, navigateToTab }: TabBarProps) {
@@ -68,6 +69,7 @@ export default function AppTabs() {
       <Tabs.Screen name="cart" />
       <Tabs.Screen name="orders" />
       <Tabs.Screen name="wishlist" />
+      <Tabs.Screen name="admin-analytics" />
       <Tabs.Screen name="admin" />
       <Tabs.Screen name="admin-activity" />
       <Tabs.Screen name="merchant" />
