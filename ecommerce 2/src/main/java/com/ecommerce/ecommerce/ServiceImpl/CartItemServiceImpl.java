@@ -5,10 +5,8 @@ import com.ecommerce.ecommerce.Entity.Cart;
 import com.ecommerce.ecommerce.Entity.CartItem;
 import com.ecommerce.ecommerce.Repository.CartItemRepository;
 import com.ecommerce.ecommerce.Repository.CartRepository;
-import com.ecommerce.ecommerce.Repository.ProductRepository;
 import com.ecommerce.ecommerce.Service.CartItemService;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 

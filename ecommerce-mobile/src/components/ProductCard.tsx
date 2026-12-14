@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Brand } from "@/constants/theme";
@@ -31,8 +31,8 @@ export function ProductCard({ product, width, onPress }: Props) {
 
   // Press feedback: the card shrinks and its photo gets a green frame. It fades back slowly, and a
   // quick tap still holds the effect for a moment so it is easy to see.
-  const scale = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const [scale] = useState(() => new Animated.Value(0));
+  const [glow] = useState(() => new Animated.Value(0));
   const pressIn = () => {
     Animated.timing(scale, { toValue: 1, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     Animated.timing(glow, { toValue: 1, duration: 120, useNativeDriver: false }).start();

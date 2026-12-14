@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pager } from "@/components/Pager";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { Brand } from "@/constants/theme";
@@ -15,6 +16,7 @@ import { formatDateTime } from "@/utils/format";
 
 const GAP = 14;
 const MAX_WIDTH = 1440;
+const PAGE_SIZE = 5;
 
 type Filter = "" | "PRODUCT" | "ORDER" | "SELLER";
 
@@ -51,6 +53,8 @@ export default function AdminActivityScreen() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("");
+  const [page, setPage] = useState(1);
+  const listRef = useRef<FlatList<AuditEntry | null>>(null);
   const hasLoaded = useRef(false);
 
   const load = useCallback(async (isRefresh = false) => {
@@ -83,11 +87,21 @@ export default function AdminActivityScreen() {
     });
   }, [entries, query, filter]);
 
+  // 5 entries per page, newest first (the backend sends them that way). Clamp in case the list shrinks.
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(() => visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [visible, currentPage]);
+
   // Pad the last row so a lone card doesn't stretch across the whole width.
   const gridData = useMemo<(AuditEntry | null)[]>(() => {
-    const filler = (columns - (visible.length % columns)) % columns;
-    return [...visible, ...Array<null>(filler).fill(null)];
-  }, [visible, columns]);
+    const filler = (columns - (pageItems.length % columns)) % columns;
+    return [...pageItems, ...Array<null>(filler).fill(null)];
+  }, [pageItems, columns]);
+
+  const goToPage = (n: number) => {
+    setPage(Math.min(Math.max(1, n), totalPages));
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
 
   // Only admins can reach this screen from the tab bar, but guard direct links too.
   if (!isAdmin) return <Redirect href="/home" />;
@@ -106,6 +120,7 @@ export default function AdminActivityScreen() {
     }
     return (
       <FlatList
+        ref={listRef}
         key={columns}
         data={gridData}
         numColumns={columns}
@@ -122,6 +137,9 @@ export default function AdminActivityScreen() {
           </View>
         }
         renderItem={({ item }) => (item ? <ActivityCard entry={item} /> : <View style={styles.filler} />)}
+        ListFooterComponent={
+          visible.length > PAGE_SIZE ? <Pager page={currentPage} pageSize={PAGE_SIZE} total={visible.length} onChange={goToPage} /> : undefined
+        }
         ListEmptyComponent={<Text style={styles.empty}>{query.trim() ? "Nothing matches your search." : "No activity yet."}</Text>}
       />
     );
@@ -149,7 +167,10 @@ export default function AdminActivityScreen() {
             <Ionicons name="search-outline" size={20} color="#71717A" />
             <TextInput
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(text) => {
+                setQuery(text);
+                setPage(1);
+              }}
               placeholder="Search by person, action or detail"
               placeholderTextColor="#A1A1AA"
               style={styles.searchInput}
@@ -163,7 +184,10 @@ export default function AdminActivityScreen() {
           {FILTERS.map((chip) => {
             const active = chip.value === filter;
             return (
-              <Pressable key={chip.value || "all"} onPress={() => setFilter(chip.value)} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
+              <Pressable key={chip.value || "all"} onPress={() => {
+                  setFilter(chip.value);
+                  setPage(1);
+                }} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
                 {active ? <Ionicons name="sparkles" size={14} color={Brand.accent} /> : null}
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{chip.label}</Text>
               </Pressable>

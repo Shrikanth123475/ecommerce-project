@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pager } from "@/components/Pager";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -17,6 +18,7 @@ import { confirmAction } from "@/utils/confirm";
 
 const GAP = 14;
 const MAX_WIDTH = 1440;
+const PAGE_SIZE = 5;
 
 const FILTERS = [
   { value: "PENDING", label: "Pending" },
@@ -42,6 +44,8 @@ export default function AdminScreen() {
   // The admin's first job is the waiting applications, so start there.
   const [filter, setFilter] = useState("PENDING");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const listRef = useRef<FlatList<Seller | null>>(null);
   const hasLoaded = useRef(false);
 
   const load = useCallback(async (isRefresh = false) => {
@@ -81,11 +85,21 @@ export default function AdminScreen() {
     });
   }, [sellers, query, filter]);
 
+  // 5 sellers per page. Clamp the page in case the list shrinks (e.g. after approving one).
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(() => visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [visible, currentPage]);
+
   // Pad the last row so a lone card doesn't stretch across the whole width.
   const gridData = useMemo<(Seller | null)[]>(() => {
-    const filler = (columns - (visible.length % columns)) % columns;
-    return [...visible, ...Array<null>(filler).fill(null)];
-  }, [visible, columns]);
+    const filler = (columns - (pageItems.length % columns)) % columns;
+    return [...pageItems, ...Array<null>(filler).fill(null)];
+  }, [pageItems, columns]);
+
+  const goToPage = (n: number) => {
+    setPage(Math.min(Math.max(1, n), totalPages));
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
 
   const decide = useCallback(
     async (seller: Seller, status: "APPROVED" | "REJECTED") => {
@@ -136,6 +150,7 @@ export default function AdminScreen() {
     }
     return (
       <FlatList
+        ref={listRef}
         key={columns}
         data={gridData}
         numColumns={columns}
@@ -169,6 +184,7 @@ export default function AdminScreen() {
                   onPress={() => {
                     setFilter("");
                     setQuery("");
+                    setPage(1);
                   }}
                   hitSlop={8}
                 >
@@ -181,6 +197,9 @@ export default function AdminScreen() {
           </View>
         }
         renderItem={({ item }) => (item ? <SellerCard seller={item} busy={busyId === item.id} onDecide={decide} /> : <View style={styles.filler} />)}
+        ListFooterComponent={
+          visible.length > PAGE_SIZE ? <Pager page={currentPage} pageSize={PAGE_SIZE} total={visible.length} onChange={goToPage} /> : undefined
+        }
         ListEmptyComponent={
           <Text style={styles.empty}>
             {query.trim() ? "No sellers match your search." : filter === "PENDING" ? "No applications waiting for review." : "Nothing here yet."}
@@ -212,7 +231,10 @@ export default function AdminScreen() {
             <Ionicons name="search-outline" size={20} color="#71717A" />
             <TextInput
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(text) => {
+                setQuery(text);
+                setPage(1);
+              }}
               placeholder="Search by store, name, email or city"
               placeholderTextColor="#A1A1AA"
               style={styles.searchInput}
@@ -226,7 +248,10 @@ export default function AdminScreen() {
           {FILTERS.map((chip) => {
             const active = chip.value === filter;
             return (
-              <Pressable key={chip.value || "all"} onPress={() => setFilter(chip.value)} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
+              <Pressable key={chip.value || "all"} onPress={() => {
+                  setFilter(chip.value);
+                  setPage(1);
+                }} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
                 {active ? <Ionicons name="sparkles" size={14} color={Brand.accent} /> : null}
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{`${chip.label} (${counts[chip.value] ?? 0})`}</Text>
               </Pressable>

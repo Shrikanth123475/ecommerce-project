@@ -98,6 +98,8 @@ export default function Home() {
   );
 
   useEffect(() => {
+    // Fetching products on mount / when filters change; loadProducts sets loading state itself.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadProducts();
   }, [loadProducts]);
 

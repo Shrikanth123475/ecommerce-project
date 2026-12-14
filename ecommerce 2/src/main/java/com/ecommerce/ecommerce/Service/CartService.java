@@ -1,7 +1,6 @@
 package com.ecommerce.ecommerce.Service;
 
 import com.ecommerce.ecommerce.DTO.CartResponseDTO;
-import com.ecommerce.ecommerce.Entity.Cart;
 
 public interface CartService {
     CartResponseDTO getCartByEmail(String email);

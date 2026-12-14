@@ -14,7 +14,7 @@ import { confirmAction } from "@/utils/confirm";
 
 const LABEL_ICON = { Home: "home-outline", Work: "briefcase-outline", Other: "location-outline" } as const;
 
-// "My addresses" (from Profile) and "Deliver to" (from the cart, with ?select=1: tapping an address picks it).
+
 export default function AddressesScreen() {
   const router = useRouter();
   const toast = useToast();

@@ -42,6 +42,8 @@ export default function ProductDetails() {
 
   useEffect(() => {
     let cancelled = false;
+    // Showing the spinner as the request starts is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
     getProduct(id)

@@ -1,7 +1,6 @@
 package com.ecommerce.ecommerce.Controller;
 
 import com.ecommerce.ecommerce.DTO.MerchantOrderResponseDTO;
-import com.ecommerce.ecommerce.DTO.OrderDTO;
 import com.ecommerce.ecommerce.DTO.PlaceOrderDTO;
 import com.ecommerce.ecommerce.DTO.OrderStatusDTO;
 import com.ecommerce.ecommerce.DTO.OrderResponseDTO;
