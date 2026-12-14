@@ -29,9 +29,11 @@ export function ImageZoomModal({ visible, images, index, onIndexChange, onClose 
   const stageH = height - insets.top - insets.bottom - 150;
 
   // Start every picture un-zoomed, and re-centre when the zoom level changes.
-  useEffect(() => {
+  const [lastShown, setLastShown] = useState({ index, visible });
+  if (lastShown.index !== index || lastShown.visible !== visible) {
+    setLastShown({ index, visible });
     setStep(0);
-  }, [index, visible]);
+  }
 
   useEffect(() => {
     if (zoom > 1) {
