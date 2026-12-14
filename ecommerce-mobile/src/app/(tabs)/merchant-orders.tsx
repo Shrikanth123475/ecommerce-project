@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ItemThumb } from "@/components/ItemThumb";
 import { NotificationBell } from "@/components/NotificationBell";
+import { Pager } from "@/components/Pager";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScrollRow } from "@/components/ScrollRow";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -20,6 +21,7 @@ import { formatDate, formatPrice } from "@/utils/format";
 
 const GAP = 14;
 const MAX_WIDTH = 1440;
+const PAGE_SIZE = 5;
 
 const FILTERS = [
   { value: "", label: "All" },
@@ -45,6 +47,8 @@ export default function MerchantOrdersScreen() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const listRef = useRef<FlatList<MerchantOrder | null>>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const hasLoaded = useRef(false);
 
@@ -83,7 +87,9 @@ export default function MerchantOrdersScreen() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (orders ?? []).filter((o) => {
+    return [...(orders ?? [])]
+      .sort((a, b) => b.orderId - a.orderId) // latest first
+      .filter((o) => {
       if (filter && o.status !== filter) return false;
       if (!q) return true;
       const haystack = [`#${o.orderId}`, o.customerName, o.customerEmail, o.shippingCity, ...o.items.map((i) => i.productName)].join(" ").toLowerCase();
@@ -91,11 +97,24 @@ export default function MerchantOrdersScreen() {
     });
   }, [orders, query, filter]);
 
+  // Show PAGE_SIZE orders at a time (latest first). The page is clamped in case the list shrinks.
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [visible, currentPage],
+  );
+
   // Pad the last row so a lone card doesn't stretch across the whole width.
   const gridData = useMemo<(MerchantOrder | null)[]>(() => {
-    const filler = (columns - (visible.length % columns)) % columns;
-    return [...visible, ...Array<null>(filler).fill(null)];
-  }, [visible, columns]);
+    const filler = (columns - (pageItems.length % columns)) % columns;
+    return [...pageItems, ...Array<null>(filler).fill(null)];
+  }, [pageItems, columns]);
+
+  const goToPage = (n: number) => {
+    setPage(Math.min(Math.max(1, n), totalPages));
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
 
   const change = useCallback(
     async (order: MerchantOrder, status: FulfilmentStatus) => {
@@ -146,6 +165,7 @@ export default function MerchantOrdersScreen() {
     }
     return (
       <FlatList
+        ref={listRef}
         key={columns}
         data={gridData}
         numColumns={columns}
@@ -181,6 +201,7 @@ export default function MerchantOrdersScreen() {
                   onPress={() => {
                     setFilter("");
                     setQuery("");
+                    setPage(1);
                   }}
                   hitSlop={8}
                 >
@@ -194,6 +215,11 @@ export default function MerchantOrdersScreen() {
         }
         renderItem={({ item }) =>
           item ? <OrderCard order={item} busy={busyId === item.orderId} onChange={change} /> : <View style={styles.filler} />
+        }
+        ListFooterComponent={
+          visible.length > PAGE_SIZE ? (
+            <Pager page={currentPage} pageSize={PAGE_SIZE} total={visible.length} onChange={goToPage} />
+          ) : undefined
         }
         ListEmptyComponent={<Text style={styles.empty}>{filtersActive ? "No orders match your search." : "No orders yet."}</Text>}
       />
@@ -225,7 +251,10 @@ export default function MerchantOrdersScreen() {
             <Ionicons name="search-outline" size={20} color="#71717A" />
             <TextInput
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(text) => {
+                setQuery(text);
+                setPage(1);
+              }}
               placeholder="Search by order #, customer or product"
               placeholderTextColor="#A1A1AA"
               style={styles.searchInput}
@@ -239,7 +268,10 @@ export default function MerchantOrdersScreen() {
           {FILTERS.map((chip) => {
             const active = chip.value === filter;
             return (
-              <Pressable key={chip.value || "all"} onPress={() => setFilter(chip.value)} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
+              <Pressable key={chip.value || "all"} onPress={() => {
+                  setFilter(chip.value);
+                  setPage(1);
+                }} style={[styles.chip, styles.pointer, active && styles.chipActive]}>
                 {active ? <Ionicons name="sparkles" size={14} color={Brand.accent} /> : null}
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{`${chip.label} (${counts[chip.value] ?? 0})`}</Text>
               </Pressable>
