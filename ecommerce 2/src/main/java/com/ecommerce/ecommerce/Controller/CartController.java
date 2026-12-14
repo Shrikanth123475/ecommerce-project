@@ -2,7 +2,6 @@ package com.ecommerce.ecommerce.Controller;
 
 import com.ecommerce.ecommerce.DTO.CartDTO;
 import com.ecommerce.ecommerce.DTO.CartResponseDTO;
-import com.ecommerce.ecommerce.Entity.Cart;
 import com.ecommerce.ecommerce.Service.CartService;
 import org.springframework.web.bind.annotation.*;
 

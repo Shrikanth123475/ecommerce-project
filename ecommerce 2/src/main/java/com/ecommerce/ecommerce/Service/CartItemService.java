@@ -2,7 +2,6 @@ package com.ecommerce.ecommerce.Service;
 
 import com.ecommerce.ecommerce.Entity.CartItem;
 
-import java.security.Principal;
 import java.util.List;
 
 public interface CartItemService {
